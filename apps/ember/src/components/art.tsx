@@ -1,18 +1,72 @@
-import { CARD_H, CARD_W, HERO_X, HERO_Y, SQUARE } from "../layout";
+import { HERO_X, HERO_Y, PORT, SQUARE } from "../layout";
 
 // The photography, one literal <img> per dish (the build embeds each source,
 // so it must be a string literal); only the requested one mounts.
 
-/** A carousel photo, placed inside its card window by left/top. */
-export function CardPhoto({ dish, left, top }: { dish: number; left: number; top: number }) {
+/**
+ * A carousel photo. Only the dish picks this component's nodes: the card
+ * places the photo box by left/top itself (recipes.tsx), so the parallax that
+ * moves it on every frame of a swipe re-renders nothing here. Each layout has
+ * its photo at the card's exact size (CARD_W x CARD_H): a stretched photo is
+ * filtered again on every frame of a swipe.
+ */
+export function CardPhoto({ dish }: { dish: number }) {
   return (
-    <div class="card-photo" style={{ left: left, top: top, width: CARD_W, height: CARD_H }}>
-      {dish === 0 ? <img class="fill" src="art/card-chicken.png" /> : null}
-      {dish === 1 ? <img class="fill" src="art/card-pizza.png" /> : null}
-      {dish === 2 ? <img class="fill" src="art/card-sourdough.png" /> : null}
-      {dish === 3 ? <img class="fill" src="art/card-salmon.png" /> : null}
-      {dish === 4 ? <img class="fill" src="art/card-lasagna.png" /> : null}
-      {dish === 5 ? <img class="fill" src="art/card-lava-cake.png" /> : null}
+    <div class="fill">
+      {dish === 0 ? (
+        SQUARE ? (
+          <img class="fill" src="art/card-chicken-sq.png" />
+        ) : PORT ? (
+          <img class="fill" src="art/card-chicken-port.png" />
+        ) : (
+          <img class="fill" src="art/card-chicken.png" />
+        )
+      ) : null}
+      {dish === 1 ? (
+        SQUARE ? (
+          <img class="fill" src="art/card-pizza-sq.png" />
+        ) : PORT ? (
+          <img class="fill" src="art/card-pizza-port.png" />
+        ) : (
+          <img class="fill" src="art/card-pizza.png" />
+        )
+      ) : null}
+      {dish === 2 ? (
+        SQUARE ? (
+          <img class="fill" src="art/card-sourdough-sq.png" />
+        ) : PORT ? (
+          <img class="fill" src="art/card-sourdough-port.png" />
+        ) : (
+          <img class="fill" src="art/card-sourdough.png" />
+        )
+      ) : null}
+      {dish === 3 ? (
+        SQUARE ? (
+          <img class="fill" src="art/card-salmon-sq.png" />
+        ) : PORT ? (
+          <img class="fill" src="art/card-salmon-port.png" />
+        ) : (
+          <img class="fill" src="art/card-salmon.png" />
+        )
+      ) : null}
+      {dish === 4 ? (
+        SQUARE ? (
+          <img class="fill" src="art/card-lasagna-sq.png" />
+        ) : PORT ? (
+          <img class="fill" src="art/card-lasagna-port.png" />
+        ) : (
+          <img class="fill" src="art/card-lasagna.png" />
+        )
+      ) : null}
+      {dish === 5 ? (
+        SQUARE ? (
+          <img class="fill" src="art/card-lava-cake-sq.png" />
+        ) : PORT ? (
+          <img class="fill" src="art/card-lava-cake-port.png" />
+        ) : (
+          <img class="fill" src="art/card-lava-cake.png" />
+        )
+      ) : null}
     </div>
   );
 }
@@ -61,14 +115,20 @@ export function Corners() {
 export function ModeIcon({ mode, on }: { mode: number; on: boolean }) {
   return (
     <div class="mode-icon">
-      {mode === 0 && !on ? (SQUARE ? <img src="icons/bake-xl.png" /> : <img src="icons/bake.png" />) : null}
-      {mode === 0 && on ? (SQUARE ? <img src="icons/bake-on-xl.png" /> : <img src="icons/bake-on.png" />) : null}
-      {mode === 1 && !on ? (SQUARE ? <img src="icons/convection-xl.png" /> : <img src="icons/convection.png" />) : null}
-      {mode === 1 && on ? (SQUARE ? <img src="icons/convection-on-xl.png" /> : <img src="icons/convection-on.png" />) : null}
-      {mode === 2 && !on ? (SQUARE ? <img src="icons/grill-xl.png" /> : <img src="icons/grill.png" />) : null}
-      {mode === 2 && on ? (SQUARE ? <img src="icons/grill-on-xl.png" /> : <img src="icons/grill-on.png" />) : null}
-      {mode === 3 && !on ? (SQUARE ? <img src="icons/airfry-xl.png" /> : <img src="icons/airfry.png" />) : null}
-      {mode === 3 && on ? (SQUARE ? <img src="icons/airfry-on-xl.png" /> : <img src="icons/airfry-on.png" />) : null}
+      {mode === 0 && !on ? SQUARE ? <img src="icons/bake-xl.png" /> : <img src="icons/bake.png" /> : null}
+      {mode === 0 && on ? SQUARE ? <img src="icons/bake-on-xl.png" /> : <img src="icons/bake-on.png" /> : null}
+      {mode === 1 && !on ? SQUARE ? <img src="icons/convection-xl.png" /> : <img src="icons/convection.png" /> : null}
+      {mode === 1 && on ? (
+        SQUARE ? (
+          <img src="icons/convection-on-xl.png" />
+        ) : (
+          <img src="icons/convection-on.png" />
+        )
+      ) : null}
+      {mode === 2 && !on ? SQUARE ? <img src="icons/grill-xl.png" /> : <img src="icons/grill.png" /> : null}
+      {mode === 2 && on ? SQUARE ? <img src="icons/grill-on-xl.png" /> : <img src="icons/grill-on.png" /> : null}
+      {mode === 3 && !on ? SQUARE ? <img src="icons/airfry-xl.png" /> : <img src="icons/airfry.png" /> : null}
+      {mode === 3 && on ? SQUARE ? <img src="icons/airfry-on-xl.png" /> : <img src="icons/airfry-on.png" /> : null}
     </div>
   );
 }
