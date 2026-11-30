@@ -1,6 +1,6 @@
 import "../styles/recipes.css";
 import { CardPhoto, Corners, ModeIcon } from "../components/art";
-import { BAR_Y, CARD_H, DOTS_Y, LABEL_Y, PAD, STAGE_Y, W } from "../layout";
+import { BAR_Y, CARD_H, DOTS_Y, LABEL_Y, PAD, SQUARE, STAGE_Y, W } from "../layout";
 import { showDetail, showManual } from "../navigation";
 import { carousel, OPEN_DELAY_MS } from "../stores/carousel";
 import { clock } from "../stores/clock";
@@ -35,7 +35,7 @@ export function RecipesScreen() {
           <div class="oven-dot" />
           <span class="t-caption">{`Oven ${cook.ovenText}`}</span>
           <div class="ghost manual-button" onClick={() => showManual()}>
-            <img src="icons/manual.png" />
+            {SQUARE ? <img src="icons/manual-xl.png" /> : <img src="icons/manual.png" />}
             <span class="t-strong">Manual</span>
           </div>
         </div>
@@ -64,10 +64,10 @@ export function RecipesScreen() {
         <div class={carousel.flip ? "label label-a" : "label label-b"}>
           <span class="t-title">{recipe.name}</span>
           <div class="meta">
-            <img src="icons/clock.png" />
+            {SQUARE ? <img src="icons/clock-xl.png" /> : <img src="icons/clock.png" />}
             <span class="t-label">{recipe.timeText}</span>
             <div class="meta-gap" />
-            <img src="icons/thermo.png" />
+            {SQUARE ? <img src="icons/thermo-xl.png" /> : <img src="icons/thermo.png" />}
             <span class="t-label">{recipe.tempText}</span>
             <div class="meta-gap" />
             <ModeIcon mode={recipe.mode} on={false} />

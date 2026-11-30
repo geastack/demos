@@ -1,6 +1,7 @@
 import { ReactiveComponent } from "@geastack/core";
 import "./styles/app.css";
-import { H, px, W } from "./layout";
+import "./styles/square.css";
+import { H, px, SQUARE, W } from "./layout";
 import { back } from "./navigation";
 import { BootScreen } from "./screens/boot";
 import { DetailScreen } from "./screens/detail";
@@ -14,7 +15,7 @@ export class App extends ReactiveComponent {
   template() {
     return (
       <div
-        class="app"
+        class={SQUARE ? "app sq" : "app"}
         style={{ width: px(W), height: px(H) }}
         onPointerDown={() => shell.poke()}
         onKeyDown={(event) => back(event.keyCode)}

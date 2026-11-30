@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb8ff"/>
+      <stop offset="1" stop-color="#1f62d0"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#fff2a8"/>
+      <stop offset="0.6" stop-color="#ffcf3f"/>
+      <stop offset="1" stop-color="#ffa51f"/>
+    </radialGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff2a8" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#fff2a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbe9fb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="618" cy="384" r="300" fill="url(#sunGlow)"/>
+  <circle cx="618" cy="384" r="172" fill="url(#sun)"/>
+  <path d="M262 780 C178 780 132 722 132 660 C132 590 190 540 262 544 C276 444 360 384 452 384 C540 384 612 436 636 516 C656 506 680 500 706 500 C800 500 868 570 868 646 C868 722 808 780 724 780 Z" fill="#1d5bb8" opacity="0.28" transform="translate(0 26)"/>
+  <path d="M262 780 C178 780 132 722 132 660 C132 590 190 540 262 544 C276 444 360 384 452 384 C540 384 612 436 636 516 C656 506 680 500 706 500 C800 500 868 570 868 646 C868 722 808 780 724 780 Z" fill="url(#cloud)"/>
+</svg>

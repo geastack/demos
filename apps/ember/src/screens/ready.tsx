@@ -1,7 +1,7 @@
 import "../styles/ready.css";
 import { Hero } from "../components/art";
 import { Glow } from "../components/glow";
-import { GLOW_X, GLOW_Y, HERO_H, HERO_X, PAD, READY_BADGE_Y, READY_COPY_Y, W } from "../layout";
+import { GLOW_X, GLOW_Y, HERO_H, HERO_X, PAD, READY_BADGE_Y, READY_COPY_Y, SQUARE, W } from "../layout";
 import { doneCooking } from "../navigation";
 import { cook } from "../stores/cook";
 
@@ -40,7 +40,7 @@ export function ReadyScreen() {
       <div class="badge-burst" style={{ left: PAD, top: READY_BADGE_Y }} />
       <div class="badge-burst badge-burst-late" style={{ left: PAD, top: READY_BADGE_Y }} />
       <div class="badge" style={{ left: PAD, top: READY_BADGE_Y }}>
-        <img src="icons/check.png" />
+        {SQUARE ? <img src="icons/check-xl.png" /> : <img src="icons/check.png" />}
       </div>
 
       <div class="ready-copy" style={{ left: PAD, top: READY_COPY_Y }}>

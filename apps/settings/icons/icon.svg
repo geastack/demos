@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8e97ab"/>
+      <stop offset="1" stop-color="#4a5163"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f6fa"/>
+      <stop offset="0.55" stop-color="#c3c9d6"/>
+      <stop offset="1" stop-color="#8d95a8"/>
+    </linearGradient>
+    <radialGradient id="hub" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5a6275"/>
+      <stop offset="1" stop-color="#3a4052"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path d="M756.0 416.6 L768.8 459.9 L837.2 456.2 L837.2 567.8 L768.8 564.1 L752.0 617.1 L730.4 656.8 L781.5 702.5 L702.5 781.5 L656.8 730.4 L607.4 756.0 L564.1 768.8 L567.8 837.2 L456.2 837.2 L459.9 768.8 L406.9 752.0 L367.2 730.4 L321.5 781.5 L242.5 702.5 L293.6 656.8 L268.0 607.4 L255.2 564.1 L186.8 567.8 L186.8 456.2 L255.2 459.9 L272.0 406.9 L293.6 367.2 L242.5 321.5 L321.5 242.5 L367.2 293.6 L416.6 268.0 L459.9 255.2 L456.2 186.8 L567.8 186.8 L564.1 255.2 L617.1 272.0 L656.8 293.6 L702.5 242.5 L781.5 321.5 L730.4 367.2 Z" fill="#2a2f3c" opacity="0.35" transform="translate(0 18)"/>
+  <path d="M756.0 416.6 L768.8 459.9 L837.2 456.2 L837.2 567.8 L768.8 564.1 L752.0 617.1 L730.4 656.8 L781.5 702.5 L702.5 781.5 L656.8 730.4 L607.4 756.0 L564.1 768.8 L567.8 837.2 L456.2 837.2 L459.9 768.8 L406.9 752.0 L367.2 730.4 L321.5 781.5 L242.5 702.5 L293.6 656.8 L268.0 607.4 L255.2 564.1 L186.8 567.8 L186.8 456.2 L255.2 459.9 L272.0 406.9 L293.6 367.2 L242.5 321.5 L321.5 242.5 L367.2 293.6 L416.6 268.0 L459.9 255.2 L456.2 186.8 L567.8 186.8 L564.1 255.2 L617.1 272.0 L656.8 293.6 L702.5 242.5 L781.5 321.5 L730.4 367.2 Z" fill="url(#metal)"/>
+  <circle cx="512" cy="512" r="200" fill="none" stroke="#8d95a8" stroke-width="10" opacity="0.6"/>
+  <circle cx="512" cy="512" r="118" fill="url(#hub)"/>
+  <circle cx="512" cy="512" r="118" fill="none" stroke="#2a2f3c" stroke-width="8" opacity="0.5"/>
+</svg>

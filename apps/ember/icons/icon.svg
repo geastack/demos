@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.62" r="0.75">
+      <stop offset="0" stop-color="#3a2216"/>
+      <stop offset="0.55" stop-color="#1f1510"/>
+      <stop offset="1" stop-color="#120c09"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.62" r="0.42">
+      <stop offset="0" stop-color="#f86828" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#f86828" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="outer" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#d23a12"/>
+      <stop offset="0.6" stop-color="#f86828"/>
+      <stop offset="1" stop-color="#f8a040"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#f8a040"/>
+      <stop offset="1" stop-color="#ffd27a"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#fff3c8"/>
+      <stop offset="1" stop-color="#ffd880"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#halo)"/>
+  <path d="M512 176 C556 286 700 368 712 548 C724 728 626 840 512 840 C398 840 300 728 312 580 C320 482 376 432 404 372 C424 452 456 486 486 494 C470 380 470 270 512 176 Z" fill="url(#outer)"/>
+  <path d="M520 380 C552 470 640 524 640 642 C640 742 584 800 512 800 C440 800 384 742 388 660 C392 594 428 560 450 522 C464 574 486 596 506 600 C496 530 496 448 520 380 Z" fill="url(#inner)"/>
+  <path d="M514 560 C536 620 578 650 578 712 C578 760 550 788 512 788 C474 788 446 760 448 720 C450 680 476 660 488 636 C496 660 506 670 516 672 C510 636 504 600 514 560 Z" fill="url(#core)"/>
+</svg>

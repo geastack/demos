@@ -1,0 +1,80 @@
+{
+  "name": "@geastack/demo-showcase",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compose": "node scripts/compose.mjs",
+    "check": "node scripts/compose.mjs && tsc --noEmit"
+  },
+  "dependencies": {
+    "@demos/shared": "*",
+    "@geastack/core": "^0.1.41",
+    "@geastack/gea3d": "^0.1.1"
+  },
+  "gea": {
+    "id": "showcase",
+    "name": "GeaStack Showcase",
+    "entry": "src/index.tsx",
+    "targets": {
+      "esp32": {
+        "prebuild": "node scripts/compose.mjs",
+        "partitions": {
+          "nvs": {
+            "type": "data",
+            "subtype": "nvs",
+            "offset": "0x9000",
+            "size": "0x6000"
+          },
+          "otadata": {
+            "type": "data",
+            "subtype": "ota",
+            "offset": "0xf000",
+            "size": "0x2000"
+          },
+          "phy_init": {
+            "type": "data",
+            "subtype": "phy",
+            "offset": "0x11000",
+            "size": "0x1000"
+          },
+          "ota_0": {
+            "type": "app",
+            "subtype": "ota_0",
+            "offset": "0x20000",
+            "size": "0xfa0000"
+          },
+          "storage": {
+            "type": "data",
+            "subtype": "spiffs",
+            "offset": "0xfc0000",
+            "size": "0x40000"
+          }
+        },
+        "componentRequires": [
+          "esp_driver_tsens"
+        ],
+        "linkOptions": [
+          "-Wl,-u,temperature_sensor_install",
+          "-Wl,-u,temperature_sensor_enable",
+          "-Wl,-u,temperature_sensor_get_celsius",
+          "-Wl,-u,temperature_sensor_uninstall"
+        ],
+        "display": {
+          "present": "async"
+        }
+      },
+      "web": true
+    },
+    "cssDevicePixelRatio": 1,
+    "nativeSources": [
+      "@geastack/gea3d/native/gea3d_native.cpp",
+      "@demos/shared/native/sensors.cpp",
+      "native/showcase.cpp"
+    ],
+    "compilerPlugins": [
+      "native/plugin.mjs"
+    ]
+  },
+  "license": "GPL-3.0-only"
+}

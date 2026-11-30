@@ -12,6 +12,7 @@ import {
   PROMPT_COPY_X,
   PROMPT_COPY_Y,
   SEGMENTS_Y,
+  SQUARE,
   STEP_CONTROLS_Y,
   STEP_COPY_Y,
   TIMER_SIZE,
@@ -36,7 +37,7 @@ function TimedStep() {
           <ModeIcon mode={cook.mode} on={false} />
           <span class="t-label">{cook.modeName}</span>
           <div class="chip-gap" />
-          <img src="icons/thermo.png" />
+          {SQUARE ? <img src="icons/thermo-xl.png" /> : <img src="icons/thermo.png" />}
           <span class="t-label">{`Oven ${cook.ovenText}`}</span>
         </div>
       </div>
@@ -46,11 +47,11 @@ function TimedStep() {
         style={{ left: PAD, top: STEP_CONTROLS_Y, width: LAND ? 256 : CONTENT_W }}
       >
         <div class="ghost control" onClick={() => cook.togglePause()}>
-          {cook.paused ? <img src="icons/play.png" /> : <img src="icons/pause.png" />}
+          {cook.paused ? (SQUARE ? <img src="icons/play-xl.png" /> : <img src="icons/play.png" />) : (SQUARE ? <img src="icons/pause-xl.png" /> : <img src="icons/pause.png" />)}
           <span class="t-strong">{cook.paused ? "Resume" : "Pause"}</span>
         </div>
         <div class="ghost control" onClick={() => cook.addMinute()}>
-          <img src="icons/plus.png" />
+          {SQUARE ? <img src="icons/plus-xl.png" /> : <img src="icons/plus.png" />}
           <span class="t-strong">1 min</span>
         </div>
       </div>
@@ -103,7 +104,7 @@ function PromptStep() {
         <div class={LAND ? "prompt-actions" : "prompt-actions controls-center"}>
           <div class="cta" onClick={() => cook.confirm()}>
             <span class="t-button">{cook.promptAction}</span>
-            <img src="icons/arrow.png" />
+            {SQUARE ? <img src="icons/arrow-xl.png" /> : <img src="icons/arrow.png" />}
           </div>
           <span class="t-caption">{`Holding ${cook.targetText}`}</span>
         </div>

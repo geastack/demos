@@ -1,6 +1,6 @@
 import "../styles/discover.css";
 import { Hero } from "../components/art";
-import { CHIPS_TOP, COPY_TOP, DOTS_TOP, H, HERO_FONT, px, RETURN_CLASS, SAVED_TOP, STACKED, W } from "../layout";
+import { CHIPS_TOP, COPY_TOP, DOTS_TOP, H, HERO_FONT, px, RETURN_CLASS, SAVED_TOP, SQUARE, STACKED, W } from "../layout";
 import { showDetail } from "../navigation";
 import { carousel } from "../stores/carousel";
 import { destination } from "../stores/destination";
@@ -34,15 +34,15 @@ function HeroChips() {
   return (
     <div class="chips" style={{ top: px(CHIPS_TOP) }}>
       <div class="pill chip chip-1" style={{ backgroundColor: destination.pill, borderColor: destination.pillEdge }}>
-        <img src="icons/season.png" />
+        {SQUARE ? <img src="icons/season-xl.png" /> : <img src="icons/season.png" />}
         <span class="t-caption c-light">{destination.season}</span>
       </div>
       <div class="pill chip chip-2" style={{ backgroundColor: destination.pill, borderColor: destination.pillEdge }}>
-        <img src="icons/flight.png" />
+        {SQUARE ? <img src="icons/flight-xl.png" /> : <img src="icons/flight.png" />}
         <span class="t-caption c-light">{`${destination.flight} flight`}</span>
       </div>
       <div class="pill chip chip-3" style={{ backgroundColor: destination.pill, borderColor: destination.pillEdge }}>
-        <img src="icons/price.png" />
+        {SQUARE ? <img src="icons/price-xl.png" /> : <img src="icons/price.png" />}
         <span class="t-caption c-light">{destination.price}</span>
       </div>
     </div>
@@ -117,7 +117,7 @@ export function DiscoverScreen() {
           class="pill saved"
           style={{ top: px(SAVED_TOP), backgroundColor: destination.pill, borderColor: destination.pillEdge }}
         >
-          <img src="icons/bookmark.png" />
+          {SQUARE ? <img src="icons/bookmark-xl.png" /> : <img src="icons/bookmark.png" />}
           <span class="t-caption c-light">{`${trips.count} saved`}</span>
         </div>
       ) : null}

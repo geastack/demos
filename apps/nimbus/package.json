@@ -41,7 +41,10 @@
     ],
     "compilerPlugins": [
       "native/plugin.mjs"
-    ]
+    ],
+    "icons": {
+      "1024": "icons/icon-source.png"
+    }
   },
   "license": "GPL-3.0-only"
 }

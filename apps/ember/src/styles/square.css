@@ -1,0 +1,288 @@
+/*
+ * The square panel (layout.ts SQUARE: the ESP-Mosaico's dense 480x480 screen)
+ * runs the type and the controls about 1.3x up. The app root carries `.sq`
+ * there; layout.ts scales the positions to match. Each type rule repeats its
+ * family so the font atlas bakes the square size.
+ */
+
+.sq .t-caption {
+  font-family: "Manrope M";
+  font-size: 16px;
+}
+
+.sq .t-label {
+  font-family: "Manrope B";
+  font-size: 16px;
+}
+
+.sq .t-body {
+  font-family: "Manrope M";
+  font-size: 18px;
+}
+
+.sq .t-strong {
+  font-family: "Manrope B";
+  font-size: 18px;
+}
+
+.sq .t-button {
+  font-family: "Manrope B";
+  font-size: 18px;
+}
+
+.sq .t-title {
+  font-family: "Fraunces SB";
+  font-size: 32px;
+}
+
+.sq .t-number {
+  font-family: "Manrope B";
+  font-size: 30px;
+}
+
+.sq .t-timer {
+  font-family: "Outfit L";
+  font-size: 52px;
+  --gea-font-charset: "0123456789:";
+}
+
+.sq .t-hero {
+  font-family: "Outfit XL";
+  font-size: 88px;
+  --gea-font-charset: "0123456789:°";
+}
+
+.sq .t-display {
+  font-family: "Fraunces SB";
+  font-size: 60px;
+  --gea-font-charset: "EmberRady";
+}
+
+/* ---- Controls ---- */
+
+.sq .round {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+}
+
+.sq .cta {
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 26px;
+  gap: 10px;
+}
+
+.sq .ghost {
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  gap: 10px;
+}
+
+.sq .mode-icon {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---- Recipes ---- */
+
+.sq .bar {
+  height: 44px;
+}
+
+.sq .brand,
+.sq .bar-right {
+  gap: 10px;
+}
+
+.sq .brand-coal {
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.sq .oven-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.sq .manual-button {
+  height: 44px;
+  padding: 0 18px 0 16px;
+  border-radius: 22px;
+}
+
+.sq .label-area {
+  height: 72px;
+}
+
+.sq .meta {
+  height: 26px;
+  gap: 8px;
+}
+
+.sq .meta-gap {
+  width: 12px;
+}
+
+.sq .dots {
+  height: 8px;
+  gap: 8px;
+}
+
+.sq .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.sq .dot-on {
+  width: 24px;
+}
+
+/* ---- The cooking flow's top bar ---- */
+
+.sq .flow-bar {
+  height: 76px;
+}
+
+.sq .flow-title {
+  height: 52px;
+}
+
+.sq .demo {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  gap: 8px;
+}
+
+.sq .close-armed {
+  width: 176px;
+}
+
+/* ---- Detail ---- */
+
+.sq .specs {
+  height: 26px;
+  gap: 7px;
+}
+
+.sq .spec-gap {
+  width: 12px;
+}
+
+.sq .steps-line {
+  left: 12px;
+  top: 13px;
+}
+
+.sq .step-row {
+  height: 26px;
+  gap: 12px;
+}
+
+.sq .step-number {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+}
+
+/* ---- Cook ---- */
+
+.sq .segments {
+  height: 6px;
+  gap: 8px;
+}
+
+.sq .segment,
+.sq .segment-fill {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.sq .step-chips {
+  margin-top: 18px;
+  height: 26px;
+  gap: 8px;
+}
+
+.sq .chip-gap {
+  width: 12px;
+}
+
+.sq .step-controls {
+  gap: 10px;
+}
+
+.sq .control {
+  padding: 0 20px 0 18px;
+}
+
+/* ---- Manual ---- */
+
+.sq .knob {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+
+.sq .knob-core {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+}
+
+.sq .mode-chip {
+  padding: 0 12px;
+  gap: 8px;
+}
+
+.sq .modes-grid {
+  gap: 8px;
+  border-radius: 26px;
+}
+
+.sq .mode-highlight-big,
+.sq .mode-chip-big {
+  border-radius: 26px;
+}
+
+/* ---- Preheat ---- */
+
+.sq .arc-mode {
+  height: 26px;
+  gap: 8px;
+}
+
+.sq .flow-row {
+  height: 20px;
+  gap: 10px;
+}
+
+.sq .flow-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+}
+
+/* ---- Ready ---- */
+
+.sq .badge,
+.sq .badge-burst {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+}
+
+.sq .ready-actions {
+  gap: 10px;
+}
+
+.sq .warm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
