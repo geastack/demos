@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@demos/shared": "*",
-    "@geastack/core": "^0.1.41",
-    "@geastack/gea3d": "^0.1.1"
+    "@geastack/core": "^0.1.70",
+    "@geastack/gea3d": "^0.1.4"
   },
   "gea": {
     "id": "intro",

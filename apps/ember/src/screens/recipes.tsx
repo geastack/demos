@@ -1,6 +1,6 @@
 import "../styles/recipes.css";
 import { CardPhoto, Corners, ModeIcon } from "../components/art";
-import { BAR_Y, CARD_H, DOTS_Y, LABEL_Y, PAD, SQUARE, STAGE_Y, W } from "../layout";
+import { BAR_Y, CARD_H, CARD_W, DOTS_Y, LABEL_Y, PAD, SQUARE, STAGE_Y, W } from "../layout";
 import { showDetail, showManual } from "../navigation";
 import { carousel, OPEN_DELAY_MS } from "../stores/carousel";
 import { clock } from "../stores/clock";
@@ -53,7 +53,9 @@ export function RecipesScreen() {
               height: slot.height,
             }}
           >
-            <CardPhoto dish={slot.dish} left={slot.photoLeft} top={slot.photoTop} />
+            <div class="card-photo" style={{ left: slot.photoLeft, top: slot.photoTop, width: CARD_W, height: CARD_H }}>
+              <CardPhoto dish={slot.dish} />
+            </div>
             <div class="card-veil" style={{ opacity: slot.dim }} />
             <Corners />
           </div>

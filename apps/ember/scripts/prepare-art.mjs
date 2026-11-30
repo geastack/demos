@@ -2,7 +2,10 @@
 // exact sizes Ember shows, in public/art:
 //   hero-<dish>.png  480x272  the dish on the right, the left third fading into
 //                             the background colour for the copy (Detail, Ready)
-//   card-<dish>.png  256x152  the dish centred (carousel; side cards crop it)
+//   card-<dish>.png  256x152  the dish centred (carousel; side cards crop it),
+//                             with card-<dish>-sq.png 320x190 and
+//                             card-<dish>-port.png 288x171 for the square and
+//                             portrait layouts (layout.ts CARD_W x CARD_H)
 //   thumb-<dish>.png  56x56   rounded tile on the card surface (cook flow)
 //   corner-*.png      12x12   background-coloured corner masks for the cards
 // Colours are snapped to the panel's RGB565 grid with a 4x4 ordered dither,
@@ -107,8 +110,20 @@ async function hero(dish) {
   await save(`hero-${dish.id}`, rgb, width, height);
 }
 
+// One photo per layout at the card's exact size, the same framing scaled up:
+// a stretched photo would be filtered again on every frame of a swipe.
+const CARDS = [
+  { suffix: "", width: 256, height: 152 },
+  { suffix: "-sq", width: 320, height: 190 },
+  { suffix: "-port", width: 288, height: 171 },
+];
+
 async function card(dish) {
-  await save(`card-${dish.id}`, await crop(dish.file, dish.cx, dish.cy, 0.19, 256, 152, 128, 76), 256, 152);
+  for (const { suffix, width, height } of CARDS) {
+    const scale = (0.19 * width) / 256;
+    const rgb = await crop(dish.file, dish.cx, dish.cy, scale, width, height, width / 2, height / 2);
+    await save(`card-${dish.id}${suffix}`, rgb, width, height);
+  }
 }
 
 // Anti-aliased rounded corners baked against the card surface.
@@ -153,4 +168,4 @@ for (const dish of DISHES) {
   await thumb(dish);
 }
 await corners();
-console.log(`wrote ${DISHES.length * 3 + 4} images into ${path.relative(process.cwd(), OUT)}`);
+console.log(`wrote ${DISHES.length * (2 + CARDS.length) + 4} images into ${path.relative(process.cwd(), OUT)}`);
