@@ -1,0 +1,131 @@
+/*
+ * The square panel (layout.ts SQUARE: the ESP-Mosaico's dense 480x480 screen).
+ * The app root carries `.sq` there. Discover has the room, so its title,
+ * tagline, pills and dots run about 1.3x; the detail sheet keeps its two-column
+ * layout beside the cards, so its type steps up less and the story keeps its
+ * size. Each type rule repeats its family so the font atlas bakes the size.
+ */
+
+/* ---- Discover ---- */
+
+.sq .t-hero-l {
+  font-family: "Fraunces SB";
+  font-size: 72px;
+}
+
+.sq .copy {
+  left: 28px;
+}
+
+.sq .copy-tagline {
+  font-family: "Manrope M";
+  font-size: 18px;
+  margin-top: 0;
+}
+
+.sq .pill {
+  height: 36px;
+  border-radius: 18px;
+  gap: 8px;
+}
+
+.sq .pill .t-caption {
+  font-family: "Manrope M";
+  font-size: 16px;
+}
+
+.sq .saved {
+  right: 20px;
+  padding: 0 16px 0 13px;
+}
+
+.sq .chips {
+  left: 20px;
+  height: 36px;
+  gap: 10px;
+}
+
+.sq .chip {
+  padding: 0 16px 0 13px;
+}
+
+.sq .dots-centred {
+  padding: 0 14px;
+}
+
+.sq .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.sq .dot-on,
+.sq .dot-fill {
+  width: 32px;
+}
+
+.sq .dot-fill {
+  height: 8px;
+  border-radius: 4px;
+}
+
+/* ---- Detail ---- */
+
+.sq .t-title {
+  font-family: "Fraunces SB";
+  font-size: 28px;
+}
+
+.sq .title-row {
+  top: 12px;
+}
+
+.sq .story {
+  top: 52px;
+}
+
+.sq .facts {
+  top: 98px;
+}
+
+.sq .fact .t-caption {
+  font-family: "Manrope M";
+  font-size: 14px;
+}
+
+.sq .action {
+  top: 128px;
+  height: 46px;
+}
+
+.sq .button {
+  height: 46px;
+  border-radius: 23px;
+}
+
+.sq .t-button {
+  font-family: "Manrope B";
+  font-size: 16px;
+}
+
+.sq .saved-check {
+  width: 20px;
+  height: 20px;
+}
+
+.sq .card .t-label {
+  font-family: "Manrope B";
+  font-size: 13px;
+}
+
+.sq .card .t-caption {
+  font-family: "Manrope M";
+  font-size: 13px;
+}
+
+.sq .back {
+  left: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+}

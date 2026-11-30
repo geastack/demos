@@ -1,4 +1,4 @@
-import { BAR_TITLE_X, DEMO_TOP, PAD } from "../layout";
+import { BAR_TITLE_X, DEMO_TOP, PAD, SQUARE } from "../layout";
 import { closeCooking } from "../navigation";
 import { cook } from "../stores/cook";
 
@@ -13,7 +13,7 @@ export function FlowBar({ label }: { label: string }) {
         onClick={() => closeCooking()}
       >
         <div class="close-row">
-          <img src="icons/close.png" />
+          {SQUARE ? <img src="icons/close-xl.png" /> : <img src="icons/close.png" />}
           {cook.arming ? <span class="t-strong">Tap to stop</span> : null}
         </div>
       </div>
@@ -30,7 +30,7 @@ export function FlowBar({ label }: { label: string }) {
         style={{ right: PAD, top: DEMO_TOP }}
         onClick={() => cook.toggleDemo()}
       >
-        {cook.demo ? <img src="icons/demo.png" /> : <img src="icons/demo-off.png" />}
+        {cook.demo ? (SQUARE ? <img src="icons/demo-xl.png" /> : <img src="icons/demo.png" />) : (SQUARE ? <img src="icons/demo-off-xl.png" /> : <img src="icons/demo-off.png" />)}
         <span class={cook.demo ? "t-label c-amber" : "t-label"}>{cook.demo ? "Demo speed" : "Real time"}</span>
       </div>
     </div>

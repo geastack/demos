@@ -1,6 +1,7 @@
 import { GeaRenderer } from "@geastack/gea3d";
 import {
   DoubleSide,
+  Drawable,
   Fog,
   Group,
   InstancedMesh,
@@ -200,6 +201,18 @@ export class Stage {
 
   render() {
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Frees the scene's native copies: every geometry, material and node. */
+  dispose() {
+    this.scene.traverse((object) => {
+      if (object instanceof Drawable) {
+        object.geometry.dispose();
+        object.material.dispose();
+      }
+    });
+    this.scene.releaseNative();
+    this.camera.releaseNative();
   }
 
   private add(object: Group | Mesh) {

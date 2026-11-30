@@ -1,4 +1,4 @@
-import { CARD_H, CARD_W, HERO_X, HERO_Y } from "../layout";
+import { CARD_H, CARD_W, HERO_X, HERO_Y, SQUARE } from "../layout";
 
 // The photography, one literal <img> per dish (the build embeds each source,
 // so it must be a string literal); only the requested one mounts.
@@ -61,14 +61,14 @@ export function Corners() {
 export function ModeIcon({ mode, on }: { mode: number; on: boolean }) {
   return (
     <div class="mode-icon">
-      {mode === 0 && !on ? <img src="icons/bake.png" /> : null}
-      {mode === 0 && on ? <img src="icons/bake-on.png" /> : null}
-      {mode === 1 && !on ? <img src="icons/convection.png" /> : null}
-      {mode === 1 && on ? <img src="icons/convection-on.png" /> : null}
-      {mode === 2 && !on ? <img src="icons/grill.png" /> : null}
-      {mode === 2 && on ? <img src="icons/grill-on.png" /> : null}
-      {mode === 3 && !on ? <img src="icons/airfry.png" /> : null}
-      {mode === 3 && on ? <img src="icons/airfry-on.png" /> : null}
+      {mode === 0 && !on ? (SQUARE ? <img src="icons/bake-xl.png" /> : <img src="icons/bake.png" />) : null}
+      {mode === 0 && on ? (SQUARE ? <img src="icons/bake-on-xl.png" /> : <img src="icons/bake-on.png" />) : null}
+      {mode === 1 && !on ? (SQUARE ? <img src="icons/convection-xl.png" /> : <img src="icons/convection.png" />) : null}
+      {mode === 1 && on ? (SQUARE ? <img src="icons/convection-on-xl.png" /> : <img src="icons/convection-on.png" />) : null}
+      {mode === 2 && !on ? (SQUARE ? <img src="icons/grill-xl.png" /> : <img src="icons/grill.png" />) : null}
+      {mode === 2 && on ? (SQUARE ? <img src="icons/grill-on-xl.png" /> : <img src="icons/grill-on.png" />) : null}
+      {mode === 3 && !on ? (SQUARE ? <img src="icons/airfry-xl.png" /> : <img src="icons/airfry.png" />) : null}
+      {mode === 3 && on ? (SQUARE ? <img src="icons/airfry-on-xl.png" /> : <img src="icons/airfry-on.png" />) : null}
     </div>
   );
 }

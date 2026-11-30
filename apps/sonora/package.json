@@ -23,7 +23,10 @@
       "esp32": true,
       "stm32": true
     },
-    "cssDevicePixelRatio": 1
+    "cssDevicePixelRatio": 1,
+    "icons": {
+      "1024": "icons/icon-source.png"
+    }
   },
   "license": "GPL-3.0-only"
 }

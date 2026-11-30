@@ -5,11 +5,12 @@ import {
   DETAIL_SPECS_Y,
   HERO_H,
   PAD,
+  SQUARE,
   START_Y,
-  STEP_GAP,
-  STEP_PITCH,
   STEPS_W,
   STEPS_Y,
+  STEP_GAP,
+  STEP_PITCH,
   W,
 } from "../layout";
 import { showRecipes, startCooking } from "../navigation";
@@ -26,7 +27,7 @@ export function DetailScreen() {
       </div>
 
       <div class="round" style={{ left: PAD, top: PAD }} onClick={() => showRecipes()}>
-        <img src="icons/back.png" />
+        {SQUARE ? <img src="icons/back-xl.png" /> : <img src="icons/back.png" />}
       </div>
 
       <div class="detail-head enter-1" style={{ left: PAD, top: DETAIL_HEAD_Y }}>
@@ -35,10 +36,10 @@ export function DetailScreen() {
       </div>
 
       <div class="specs enter-2" style={{ left: PAD, top: DETAIL_SPECS_Y }}>
-        <img src="icons/clock.png" />
+        {SQUARE ? <img src="icons/clock-xl.png" /> : <img src="icons/clock.png" />}
         <span class="t-label c-text">{recipe.timeText}</span>
         <div class="spec-gap" />
-        <img src="icons/thermo.png" />
+        {SQUARE ? <img src="icons/thermo-xl.png" /> : <img src="icons/thermo.png" />}
         <span class="t-label c-text">{recipe.tempText}</span>
         <div class="spec-gap" />
         <ModeIcon mode={recipe.mode} on={false} />
@@ -60,7 +61,7 @@ export function DetailScreen() {
       <div class="start lift-2" style={{ right: PAD, top: START_Y }}>
         <div class="cta" onClick={() => startCooking()}>
           <span class="t-button">Start cooking</span>
-          <img src="icons/arrow.png" />
+          {SQUARE ? <img src="icons/arrow-xl.png" /> : <img src="icons/arrow.png" />}
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import "../styles/detail.css";
 import { FirstThumb, Hero, SecondThumb } from "../components/art";
-import { BACK_TOP, BAND_CLASS, BODY_DY, H, PORTRAIT, px, SHEET_HEIGHT, SHEET_TOP, W } from "../layout";
+import { BACK_TOP, BAND_CLASS, BODY_DY, H, PORTRAIT, px, SHEET_HEIGHT, SHEET_TOP, SQUARE, W } from "../layout";
 import { showDiscover } from "../navigation";
 import { destination } from "../stores/destination";
 import { trips } from "../stores/trips";
@@ -17,7 +17,7 @@ function PlanButton() {
       onClick={() => trips.toggle()}
     >
       <span class={destination.inkButton ? "t-button c-ink" : "t-button c-white"}>Plan my trip</span>
-      {destination.inkButton ? <img src="icons/arrow-ink.png" /> : <img src="icons/arrow-white.png" />}
+      {destination.inkButton ? (SQUARE ? <img src="icons/arrow-ink-xl.png" /> : <img src="icons/arrow-ink.png" />) : (SQUARE ? <img src="icons/arrow-white-xl.png" /> : <img src="icons/arrow-white.png" />)}
     </div>
   );
 }
@@ -26,7 +26,7 @@ function SavedButton() {
   return (
     <div class="button button-saved" style={{ width: px(ACTION_W) }} onClick={() => trips.toggle()}>
       <div class="saved-check">
-        <img src="icons/check.png" />
+        {SQUARE ? <img src="icons/check-xl.png" /> : <img src="icons/check.png" />}
       </div>
       <span class="t-button saved-label">Saved to your trips</span>
     </div>
@@ -48,15 +48,15 @@ function ColumnsBody() {
       </div>
       <div class="facts enter-3">
         <div class="fact">
-          <img src="icons/season-ink.png" />
+          {SQUARE ? <img src="icons/season-ink-xl.png" /> : <img src="icons/season-ink.png" />}
           <span class="t-caption c-soft">{destination.season}</span>
         </div>
         <div class="fact">
-          <img src="icons/flight-ink.png" />
+          {SQUARE ? <img src="icons/flight-ink-xl.png" /> : <img src="icons/flight-ink.png" />}
           <span class="t-caption c-soft">{destination.flight}</span>
         </div>
         <div class="fact">
-          <img src="icons/zone-ink.png" />
+          {SQUARE ? <img src="icons/zone-ink-xl.png" /> : <img src="icons/zone-ink.png" />}
           <span class="t-caption c-soft">{destination.zone}</span>
         </div>
       </div>
@@ -93,15 +93,15 @@ function StackedBody() {
       </div>
       <div class="facts enter-3">
         <div class="fact">
-          <img src="icons/season-ink.png" />
+          {SQUARE ? <img src="icons/season-ink-xl.png" /> : <img src="icons/season-ink.png" />}
           <span class="t-caption c-soft">{destination.season}</span>
         </div>
         <div class="fact">
-          <img src="icons/flight-ink.png" />
+          {SQUARE ? <img src="icons/flight-ink-xl.png" /> : <img src="icons/flight-ink.png" />}
           <span class="t-caption c-soft">{destination.flight}</span>
         </div>
         <div class="fact">
-          <img src="icons/zone-ink.png" />
+          {SQUARE ? <img src="icons/zone-ink-xl.png" /> : <img src="icons/zone-ink.png" />}
           <span class="t-caption c-soft">{destination.zone}</span>
         </div>
       </div>
@@ -146,7 +146,7 @@ export function DetailScreen() {
         style={{ top: px(BACK_TOP), backgroundColor: destination.pill, borderColor: destination.pillEdge }}
         onClick={() => showDiscover()}
       >
-        <img src="icons/back.png" />
+        {SQUARE ? <img src="icons/back-xl.png" /> : <img src="icons/back.png" />}
       </div>
     </div>
   );

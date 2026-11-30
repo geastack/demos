@@ -11,5 +11,6 @@
     { "name": "arrow-white", "glyph": "arrow-right", "weight": "bold", "size": 16, "color": "#FFFFFF" },
     { "name": "arrow-ink", "glyph": "arrow-right", "weight": "bold", "size": 16, "color": "#201C18" },
     { "name": "check", "glyph": "check", "weight": "bold", "size": 16, "color": "#F8ECE0" }
-  ]
+  ],
+  "variants": { "-xl": { "14": 18, "16": 20, "20": 26 } }
 }

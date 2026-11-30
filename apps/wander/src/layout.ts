@@ -12,6 +12,10 @@ export const SQUARE = !WIDE && !PORTRAIT;
 // Extra clearance from the rounded corners of the AMOLED panel.
 export const EDGE = PORTRAIT ? 14 : 0;
 
+// The square panel (the ESP-Mosaico's small, dense 480x480 screen) runs the
+// type, pills and buttons larger: the `sq` class on the app root switches the
+// CSS (square.css), and the numbers here follow it.
+
 export function px(value: number): `${number}px` {
   return `${value}px`;
 }
@@ -31,14 +35,16 @@ export function artLeft(place: number): number {
 }
 
 // ---- Discover ----
-export const BOTTOM_PAD = PORTRAIT ? 28 : 16;
-export const PILL_H = 28;
-// Narrow panels put the page dots on their own row under the chips.
-export const STACKED = W < 440;
+export const BOTTOM_PAD = PORTRAIT ? 28 : SQUARE ? 20 : 16;
+export const PILL_H = SQUARE ? 36 : 28;
+// Narrow panels, and the square (whose larger chips fill the row), put the
+// page dots on their own row under the chips.
+export const STACKED = W < 440 || SQUARE;
 export const CHIPS_TOP = H - BOTTOM_PAD - PILL_H - (STACKED ? PILL_H + 12 : 0);
 export const DOTS_TOP = H - BOTTOM_PAD - PILL_H;
-export const COPY_TOP = 12 + EDGE;
-export const SAVED_TOP = 16 + EDGE;
+// The square's title runs wide enough to reach the saved pill, so it starts below it.
+export const COPY_TOP = (SQUARE ? 68 : 12) + EDGE;
+export const SAVED_TOP = (SQUARE ? 20 : 16) + EDGE;
 
 // ---- Detail ----
 // How far the poster shifts up to become the band above the sheet, and where
@@ -47,7 +53,7 @@ export const BAND_SHIFT = WIDE ? 64 : SQUARE ? 208 : 290;
 export const SHEET_TOP = WIDE ? 96 : SQUARE ? H - 208 : H - 412;
 export const SHEET_HEIGHT = H - SHEET_TOP + 24; // the corners below the panel are off screen
 export const BODY_DY = SQUARE ? 16 : 0; // the sheet's content, below its handle
-export const BACK_TOP = 16 + EDGE;
+export const BACK_TOP = (SQUARE ? 20 : 16) + EDGE;
 
 // ---- Boot ----
 export const BOOT_DY = Math.floor((H - 272) / 2);

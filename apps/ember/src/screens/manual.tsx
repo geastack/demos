@@ -2,6 +2,7 @@ import "../styles/manual.css";
 import { ModeIcon } from "../components/art";
 import { AIR_FRY, BAKE, CONVECTION, GRILL, MODE_NAMES } from "../data/recipes";
 import {
+  ARC_CAPTION_DY,
   ARC_X,
   BAR_TITLE_X,
   BOTTOM_ROW_Y,
@@ -17,6 +18,7 @@ import {
   MODES_X,
   MODES_Y,
   PAD,
+  SQUARE,
   W,
 } from "../layout";
 import { showRecipes } from "../navigation";
@@ -41,10 +43,10 @@ function TimerButtons() {
   return (
     <div class="timer-buttons">
       <div class="round step-button" onClick={() => manual.changeTimer(-1)}>
-        <img src="icons/minus.png" />
+        {SQUARE ? <img src="icons/minus-xl.png" /> : <img src="icons/minus.png" />}
       </div>
       <div class="round step-button step-plus" onClick={() => manual.changeTimer(1)}>
-        <img src="icons/plus.png" />
+        {SQUARE ? <img src="icons/plus-xl.png" /> : <img src="icons/plus.png" />}
       </div>
     </div>
   );
@@ -64,7 +66,7 @@ export function ManualScreen() {
         style={{ left: ARC_X, top: DIAL_Y, width: ARC_SIZE, height: ARC_SIZE }}
       />
       <div class="round" style={{ left: PAD, top: PAD }} onClick={() => showRecipes()}>
-        <img src="icons/back.png" />
+        {SQUARE ? <img src="icons/back-xl.png" /> : <img src="icons/back.png" />}
       </div>
       <div class="flow-title enter-1" style={{ left: BAR_TITLE_X, top: PAD }}>
         <span class="t-label c-amber">Manual</span>
@@ -80,7 +82,7 @@ export function ManualScreen() {
       <div class={manual.readoutCls} style={{ left: ARC_X + 8, top: DIAL_CY - 44, width: ARC_SIZE }}>
         <span class="t-hero">{`${manual.tempText}°`}</span>
       </div>
-      <div class="dial-hint enter-3" style={{ left: ARC_X, top: DIAL_CY + 40, width: ARC_SIZE }}>
+      <div class="dial-hint enter-3" style={{ left: ARC_X, top: DIAL_CY + ARC_CAPTION_DY, width: ARC_SIZE }}>
         <span class="t-caption">Drag to set</span>
       </div>
       <div class="knob" style={{ left: manual.knobX, top: manual.knobY }}>
@@ -126,7 +128,7 @@ export function ManualScreen() {
       <div class="manual-start lift-2" style={LAND ? { right: PAD, bottom: PAD } : { right: PAD, top: BOTTOM_ROW_Y }}>
         <div class="cta" onClick={() => manual.start()}>
           <span class="t-button">Start</span>
-          <img src="icons/arrow.png" />
+          {SQUARE ? <img src="icons/arrow-xl.png" /> : <img src="icons/arrow.png" />}
         </div>
       </div>
 

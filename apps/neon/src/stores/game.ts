@@ -38,6 +38,7 @@ class GameStore extends Store {
   // (480x272), "-l" on the taller panels (480x480, 410x502). Class suffix.
   sz = window.innerHeight > 320 ? "-l" : "";
 
+  private stage: Stage | null = null;
   private world = new World();
   private camera = new ChaseCamera();
   private gesture = new Gesture();
@@ -125,8 +126,15 @@ class GameStore extends Store {
   }
 
   // Builds the scene on the first frame, then steps and renders every frame.
+  /** Ends the game loop's scene (a host unloading the app); start() builds a new one. */
+  stop() {
+    if (this.stage) this.stage.dispose();
+    this.stage = null;
+  }
+
   private run() {
     const stage = new Stage();
+    this.stage = stage;
     // Frame time comes from requestAnimationFrame: Date.now() is too coarse here.
     const frame = (timeMs: number) => {
       this.tick(timeMs, stage);

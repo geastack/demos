@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12062e"/>
+      <stop offset="0.45" stop-color="#3a0f5c"/>
+      <stop offset="0.6" stop-color="#7a1a6e"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd84a"/>
+      <stop offset="0.55" stop-color="#ff7a3d"/>
+      <stop offset="1" stop-color="#f82c88"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a0638"/>
+      <stop offset="1" stop-color="#080420"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.58" r="0.45">
+      <stop offset="0" stop-color="#f82c88" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#f82c88" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="sunCut">
+      <rect x="0" y="0" width="1024" height="440"/>
+      <rect x="0" y="452" width="1024" height="28"/>
+      <rect x="0" y="494" width="1024" height="22"/>
+      <rect x="0" y="530" width="1024" height="16"/>
+      <rect x="0" y="560" width="1024" height="10"/>
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <circle cx="512" cy="430" r="250" fill="url(#sun)" clip-path="url(#sunCut)"/>
+  <rect x="0" y="600" width="1024" height="424" fill="url(#ground)"/>
+  <g stroke="#18d0f8" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9">
+    <line x1="0" y1="600" x2="1024" y2="600" stroke-width="9"/>
+    <line x1="0" y1="632" x2="1024" y2="632" opacity="0.55"/>
+    <line x1="0" y1="676" x2="1024" y2="676" opacity="0.6"/>
+    <line x1="0" y1="740" x2="1024" y2="740" opacity="0.7"/>
+    <line x1="0" y1="832" x2="1024" y2="832" opacity="0.8"/>
+    <line x1="0" y1="966" x2="1024" y2="966"/>
+    <line x1="512" y1="600" x2="-420" y2="1024"/>
+    <line x1="512" y1="600" x2="-60" y2="1024"/>
+    <line x1="512" y1="600" x2="1084" y2="1024"/>
+    <line x1="512" y1="600" x2="1444" y2="1024"/>
+  </g>
+  <path d="M512 600 L330 1024 L694 1024 Z" fill="#f82c88" opacity="0.22"/>
+  <g stroke="#ff4fa8" stroke-width="12" stroke-linecap="round">
+    <line x1="512" y1="600" x2="330" y2="1024"/>
+    <line x1="512" y1="600" x2="694" y2="1024"/>
+  </g>
+  <path d="M512 742 L590 902 L512 872 L434 902 Z" fill="#f8f0f8" stroke="#18d0f8" stroke-width="10" stroke-linejoin="round"/>
+</svg>

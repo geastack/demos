@@ -1,7 +1,7 @@
 import "../styles/preheat.css";
 import { ModeIcon } from "../components/art";
 import { FlowBar } from "../components/flow-bar";
-import { ARC_CY, ARC_X, ARC_Y, PREHEAT_COL_Y, PREHEAT_FLOW_X, PREHEAT_STATS_X } from "../layout";
+import { ARC_CAPTION_DY, ARC_CY, ARC_X, ARC_Y, PREHEAT_COL_Y, PREHEAT_FLOW_X, PREHEAT_STATS_X, SQUARE } from "../layout";
 import { cook } from "../stores/cook";
 import { ARC_ID, ARC_SIZE } from "../stores/rings";
 
@@ -35,7 +35,7 @@ export function PreheatScreen() {
       <div class="arc-readout" style={{ left: ARC_X + 8, top: ARC_CY - 44, width: ARC_SIZE }}>
         <span class="t-hero">{`${cook.tempText}°`}</span>
       </div>
-      <div class="arc-target enter-3" style={{ left: ARC_X, top: ARC_CY + 40, width: ARC_SIZE }}>
+      <div class="arc-target enter-3" style={{ left: ARC_X, top: ARC_CY + ARC_CAPTION_DY, width: ARC_SIZE }}>
         <span class={cook.reached ? "t-label c-amber" : "t-caption"}>
           {cook.reached ? "Ready for your food" : `Heating to ${cook.targetText}`}
         </span>
@@ -44,7 +44,7 @@ export function PreheatScreen() {
       <div class="flow enter-2" style={{ left: PREHEAT_FLOW_X, top: PREHEAT_COL_Y }}>
         {cook.flow.map((row) => (
           <div class={row.shown ? row.cls : "hide"}>
-            <div class="flow-dot">{row.done ? <img src="icons/check-small.png" /> : null}</div>
+            <div class="flow-dot">{row.done ? (SQUARE ? <img src="icons/check-small-xl.png" /> : <img src="icons/check-small.png" />) : null}</div>
             <span class="t-caption flow-text">{row.text}</span>
           </div>
         ))}

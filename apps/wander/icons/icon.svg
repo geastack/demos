@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8d9b0"/>
+      <stop offset="1" stop-color="#f6ece0"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7d86"/>
+      <stop offset="1" stop-color="#1d4f5c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="660" cy="360" r="150" fill="#e05830"/>
+  <path d="M0 640 L210 400 L330 520 L470 330 L700 600 L820 500 L1024 690 L1024 1024 L0 1024 Z" fill="#c9875a"/>
+  <path d="M470 330 L540 412 L500 400 L470 440 L436 380 Z" fill="#f6ece0"/>
+  <path d="M210 400 L262 460 L230 452 L206 478 L180 436 Z" fill="#f6ece0"/>
+  <path d="M0 720 L260 560 L470 700 L650 600 L1024 760 L1024 1024 L0 1024 Z" fill="#8f4f37"/>
+  <path d="M0 800 C180 770 340 830 512 800 C690 770 840 820 1024 790 L1024 1024 L0 1024 Z" fill="url(#sea)"/>
+  <path d="M120 880 C200 866 260 892 340 880 M580 900 C660 886 720 912 800 900" stroke="#f6ece0" stroke-width="12" stroke-linecap="round" fill="none" opacity="0.6"/>
+  <path d="M300 250 q30 -26 60 0 q30 -26 60 0" stroke="#3b2a24" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

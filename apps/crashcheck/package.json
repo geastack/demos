@@ -1,0 +1,30 @@
+{
+  "name": "@geastack/demo-crashcheck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GeaOS test app: crashes while it starts, during a frame or while it exits, or never yields, as crashcheck.mode on the board's storage says, so a device test can check Home names the app after the restart.",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@demos/shared": "*",
+    "@geastack/core": "^0.1.41"
+  },
+  "gea": {
+    "id": "crashcheck",
+    "name": "Crash Check",
+    "entry": "src/index.tsx",
+    "targets": {
+      "esp32": true
+    },
+    "cssDevicePixelRatio": 1,
+    "nativeSources": [
+      "native/crashcheck.cpp"
+    ],
+    "compilerPlugins": [
+      "native/plugin.mjs"
+    ]
+  },
+  "license": "GPL-3.0-only"
+}

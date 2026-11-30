@@ -26,5 +26,6 @@
     { "name": "plus", "glyph": "plus", "weight": "bold", "size": 18, "color": "#f8f0e8" },
     { "name": "minus", "glyph": "minus", "weight": "bold", "size": 18, "color": "#f8f0e8" },
     { "name": "arrow", "glyph": "arrow-right", "weight": "bold", "size": 16, "color": "#201008" }
-  ]
+  ],
+  "variants": { "-xl": { "12": 16, "14": 18, "16": 20, "18": 24, "20": 26, "36": 46, "40": 40, "44": 44 } }
 }
