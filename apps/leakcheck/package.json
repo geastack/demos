@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@demos/shared": "*",
-    "@geastack/core": "^0.1.70"
+    "@geastack/core": "^0.1.71"
   },
   "gea": {
     "id": "leakcheck",

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@geajs/core": "^1.5.1",
-    "@geastack/core": "^0.1.70",
+    "@geastack/core": "^0.1.71",
     "@geastack/engine": "^0.1.36",
     "@geastack/gea3d": "^0.1.4",
     "@geastack/host": "^0.1.28"
@@ -23,7 +23,7 @@
     "@biomejs/biome": "2.5.14",
     "@geastack/apple": "^0.2.32",
     "@geastack/cli": "^0.1.129",
-    "@geastack/compiler": "^1.0.72",
+    "@geastack/compiler": "^1.0.73",
     "@geastack/geatsc-plugin-gea": "^0.1.31",
     "@geastack/targets": "^0.1.126",
     "@phosphor-icons/core": "^2.1.1",
