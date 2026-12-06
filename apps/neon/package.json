@@ -16,6 +16,11 @@
     "id": "neon",
     "name": "Neon Drift",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "web": true,
       "macos": true,
@@ -29,6 +34,20 @@
           "copyBack": "dma",
           "bounceRows": 20,
           "gridStrips": true
+        },
+        "boards": {
+          "esp32-s31-waveshare-touch-lcd-4.3c": {
+            "flashFreq": 80,
+            "defines": {
+              "GEA_EMBEDDED_RGB_KEEP_VSYNC": 1
+            }
+          },
+          "esp32-p4-waveshare-knob-touch-amoled-1.75": {
+            "flashFreq": 80,
+            "defines": {
+              "GEA_EMBEDDED_RGB_KEEP_VSYNC": 1
+            }
+          }
         }
       },
       "stm32": true

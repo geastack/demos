@@ -16,6 +16,11 @@
     "id": "terra",
     "name": "Terra",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "web": true,
       "tvos": {

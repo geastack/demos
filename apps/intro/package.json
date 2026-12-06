@@ -18,6 +18,11 @@
     "id": "intro",
     "name": "GeaStack Intro",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "web": true,
       "esp32": true,
