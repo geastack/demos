@@ -10,7 +10,7 @@
   "dependencies": {
     "@demos/shared": "*",
     "@geastack/core": "^0.1.71",
-    "@geastack/gea3d": "^0.1.4"
+    "@geastack/gea3d": "^0.1.5"
   },
   "gea": {
     "id": "lantern",
@@ -25,22 +25,26 @@
       "web": true,
       "tvos": true,
       "esp32": {
-        "display": {
-          "copyBack": "dma",
-          "bounceRows": 10,
-          "gridStrips": true
-        },
         "boards": {
           "esp32-s3-elecrow-crowpanel-advance-7.0": {
             "psram": {
               "speed": 120
             },
-            "flashFreq": 40
+            "flashFreq": 40,
+            "display": {
+              "copyBack": "dma",
+              "bounceRows": 10,
+              "gridStrips": true
+            }
           },
           "esp32-p4-elecrow-crowpanel-advanced-5.0": {
             "defines": {
-              "GEA_EMBEDDED_RGB_KEEP_VSYNC": 1,
               "GEA_EMBEDDED_DISPLAY_REPLAY_SRAM_STAGE": 1
+            },
+            "display": {
+              "copyBack": "dma",
+              "bounceRows": 10,
+              "gridStrips": true
             }
           }
         }
