@@ -1,0 +1,8 @@
+{
+  "icons": [
+    { "name": "play", "glyph": "play", "weight": "fill", "size": 34, "color": "#080810" },
+    { "name": "stop", "glyph": "stop", "weight": "fill", "size": 30, "color": "#080810" },
+    { "name": "prev", "glyph": "caret-left", "weight": "bold", "size": 22, "color": "#e8ecf8" },
+    { "name": "next", "glyph": "caret-right", "weight": "bold", "size": 22, "color": "#e8ecf8" }
+  ]
+}

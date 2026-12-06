@@ -1,0 +1,127 @@
+/*
+ * Tactile: near-black night, a cyan-violet-pink strength ring, cool white
+ * type. Every colour sits on the RGB565 grid (R and B multiples of 8, G of
+ * 4) so the panel shows it exactly.
+ */
+
+.app {
+  position: relative;
+  overflow: hidden;
+  background-color: #080810;
+}
+
+/* Behind everything: brighter with the strength, and live with the motor. */
+.glow {
+  position: absolute;
+  border-radius: 150px;
+  background-image: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(136, 88, 248, 0.55), rgba(56, 216, 248, 0.18) 55%, rgba(8, 8, 16, 0) 100%);
+}
+
+.dot {
+  position: absolute;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.readout {
+  align-items: flex-end;
+}
+
+/* ---- Type (one family and size per single-class rule, for the atlas) ---- */
+
+.t-label {
+  font-family: "Manrope B";
+  font-size: 12px;
+  white-space: nowrap;
+  color: #707890;
+}
+
+.t-hero {
+  font-family: "Outfit XL";
+  font-size: 76px;
+  white-space: nowrap;
+  color: #e8ecf8;
+}
+
+.t-unit {
+  font-family: "Outfit L";
+  font-size: 24px;
+  white-space: nowrap;
+  color: #707890;
+  margin-bottom: 14px;
+  margin-left: 4px;
+}
+
+.t-title {
+  font-family: "Outfit M";
+  font-size: 34px;
+  white-space: nowrap;
+  color: #e8ecf8;
+}
+
+.t-caption {
+  font-family: "Manrope M";
+  font-size: 14px;
+  white-space: nowrap;
+  color: #707890;
+}
+
+/* ---- Controls ---- */
+
+.round {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arrow {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background-color: #141828;
+}
+
+.wave {
+  position: absolute;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.bar {
+  border-radius: 3px;
+  background-color: #384058;
+}
+
+.bar-off {
+  background-color: #182030;
+}
+
+.bar-lit {
+  background-color: #38d8f8;
+}
+
+.play {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 46px;
+  background-image: linear-gradient(135deg, #38d8f8 0%, #8858f8 100%);
+}
+
+.play-on {
+  background-image: linear-gradient(135deg, #8858f8 0%, #f848a0 100%);
+}
+
+/* The play triangle's optical centre sits left of its box. */
+.play-icon {
+  margin-left: 4px;
+}

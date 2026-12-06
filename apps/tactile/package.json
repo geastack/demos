@@ -1,0 +1,32 @@
+{
+  "name": "@geastack/demo-tactile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "icons": "node ../../shared/scripts/build-icons.mjs",
+    "build": "gea build --board waveshare-p4-knob --app tactile",
+    "flash": "gea flash --board waveshare-p4-knob --app tactile"
+  },
+  "dependencies": {
+    "@demos/shared": "*",
+    "@geastack/core": "^0.1.71"
+  },
+  "gea": {
+    "id": "tactile",
+    "name": "Tactile",
+    "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
+    "targets": {
+      "web": true,
+      "esp32": true
+    },
+    "cssDevicePixelRatio": 1
+  },
+  "license": "GPL-3.0-only"
+}
