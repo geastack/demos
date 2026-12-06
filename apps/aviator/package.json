@@ -16,6 +16,11 @@
     "id": "aviator",
     "name": "Aviator",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "web": true,
       "esp32": {

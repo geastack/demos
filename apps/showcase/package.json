@@ -16,6 +16,11 @@
     "id": "showcase",
     "name": "GeaStack Showcase",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "esp32": {
         "prebuild": "node scripts/compose.mjs",

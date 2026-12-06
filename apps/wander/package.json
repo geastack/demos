@@ -16,6 +16,11 @@
     "id": "wander",
     "name": "Wander",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "web": true,
       "macos": true,

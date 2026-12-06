@@ -19,6 +19,11 @@
     "id": "axel",
     "name": "Axel",
     "entry": "src/main.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "runtime": "gea",
     "cssDevicePixelRatio": 1,
     "targets": {

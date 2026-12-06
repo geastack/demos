@@ -16,6 +16,11 @@
     "id": "ember",
     "name": "Ember",
     "entry": "src/index.tsx",
+    "build": {
+      "diagnostics": {
+        "performanceCounters": false
+      }
+    },
     "targets": {
       "web": true,
       "macos": true,
