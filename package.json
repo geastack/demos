@@ -16,7 +16,7 @@
     "@geajs/core": "^1.5.1",
     "@geastack/core": "^0.1.71",
     "@geastack/engine": "^0.1.36",
-    "@geastack/gea3d": "^0.1.4",
+    "@geastack/gea3d": "^0.1.5",
     "@geastack/host": "^0.1.28"
   },
   "devDependencies": {

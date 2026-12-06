@@ -10,7 +10,7 @@
   "dependencies": {
     "@demos/shared": "*",
     "@geastack/core": "^0.1.71",
-    "@geastack/gea3d": "^0.1.4"
+    "@geastack/gea3d": "^0.1.5"
   },
   "gea": {
     "id": "neon",
@@ -26,26 +26,16 @@
       "macos": true,
       "tvos": true,
       "esp32": {
-        "psram": {
-          "speed": 120
-        },
-        "flashFreq": 40,
-        "display": {
-          "copyBack": "dma",
-          "bounceRows": 20,
-          "gridStrips": true
-        },
         "boards": {
-          "esp32-s31-waveshare-touch-lcd-4.3c": {
-            "flashFreq": 80,
-            "defines": {
-              "GEA_EMBEDDED_RGB_KEEP_VSYNC": 1
-            }
-          },
-          "esp32-p4-waveshare-knob-touch-amoled-1.75": {
-            "flashFreq": 80,
-            "defines": {
-              "GEA_EMBEDDED_RGB_KEEP_VSYNC": 1
+          "esp32-s3-elecrow-crowpanel-advance-7.0": {
+            "psram": {
+              "speed": 120
+            },
+            "flashFreq": 40,
+            "display": {
+              "copyBack": "dma",
+              "bounceRows": 20,
+              "gridStrips": true
             }
           }
         }
