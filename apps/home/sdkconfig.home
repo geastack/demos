@@ -1,8 +1,0 @@
-# Installed programs run from PSRAM: Home loads each .geapp's code there, so
-# the PSRAM PMP entry must stay executable (cpu_region_protect.c only maps it
-# RW when this pre-configuration is on).
-# CONFIG_SPIRAM_PRE_CONFIGURE_MEMORY_PROTECTION is not set
-# Installed apps live as long names (<id>.geapp, .<id>.upload) on FAT
-# volumes: the boot flash's "apps" partition, a NAND or a card.
-CONFIG_FATFS_LFN_HEAP=y
-CONFIG_FATFS_MAX_LFN=255

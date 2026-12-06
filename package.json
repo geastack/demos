@@ -23,7 +23,7 @@
     "@biomejs/biome": "2.5.14",
     "@geastack/apple": "^0.2.32",
     "@geastack/cli": "^0.1.129",
-    "@geastack/compiler": "^1.0.73",
+    "@geastack/compiler": "^1.0.79",
     "@geastack/geatsc-plugin-gea": "^0.1.31",
     "@geastack/targets": "^0.1.126",
     "@phosphor-icons/core": "^2.1.1",
