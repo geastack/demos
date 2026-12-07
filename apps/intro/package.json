@@ -12,7 +12,7 @@
   "dependencies": {
     "@demos/shared": "*",
     "@geastack/core": "^0.1.71",
-    "@geastack/gea3d": "^0.1.5"
+    "@geastack/gea3d": "^0.1.6"
   },
   "gea": {
     "id": "intro",
