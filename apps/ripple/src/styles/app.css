@@ -1,13 +1,12 @@
 /*
  * Ripple is one full-screen canvas; the chrome is painted into it
- * (lib/painter.ts). The root fills whatever panel the app runs on.
+ * (lib/painter.ts). Keep the wrapper unpainted so the canvas can present
+ * directly. The first draw in every batch already fills the entire panel.
  */
 
 .app {
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background-color: #000008;
 }
 
 .fluid {

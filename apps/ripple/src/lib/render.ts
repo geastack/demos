@@ -1,11 +1,8 @@
-import { DYE_SIZE, DYE_UNIT, type Fluid } from "./fluid";
-import { DYE_H, DYE_W, FIELD_W } from "./layout";
+import { DYE_MASK, DYE_SIZE, DYE_UNIT, type Fluid } from "./fluid";
+import type { CanvasRenderingContext2D, ImageData565 } from "@geastack/core";
+import { DYE_H, DYE_W, FIELD_X, FIELD_Y } from "./layout";
 import type { Mode } from "./modes";
 
-// The image is the fluid field exactly (a whole number of dye cells): the
-// blit takes the whole image. Pixel writes index through `& 262143` (a
-// literal mask, as the compiler recognises); the largest panel (480x480) has
-// 230400 pixels.
 // RGB565 spread over 32 bits (G in 21-26, R in 11-15, B in 0-4): the gaps
 // absorb a blend's borrows, so one multiply interpolates all three channels.
 const SPREAD = 0x07e0f81f;
@@ -14,7 +11,7 @@ const SPREAD = 0x07e0f81f;
 // dye fades to pure background instead of a murky haze; dense dye glows
 // faintly toward white.
 const LUT_SIZE = 256;
-const LINE_SIZE = 512; // >= FIELD_W, a power of two for masked writes
+const TILE = 8; // dye cells per side
 const EXPOSURE = 1.6;
 const THRESHOLD_START = 0.06;
 const THRESHOLD_FULL = 0.45;
@@ -29,16 +26,24 @@ export class Renderer {
   private readonly dyeW = DYE_W;
   private readonly dyeH = DYE_H;
   private readonly dyeCells = DYE_W * DYE_H;
-  private readonly rowPixels = FIELD_W;
+  private readonly images: ImageData565[] = [];
+  private readonly active = new Uint8Array(96);
+  private empty = 0;
+
+  allocate(ctx: CanvasRenderingContext2D) {
+    for (let y = 0; y < DYE_H; y += TILE) {
+      for (let x = 0; x < DYE_W; x += TILE) {
+        const image = ctx.createImageData565(Math.min(TILE, DYE_W - x) * 8, Math.min(TILE, DYE_H - y) * 8);
+        this.images.push(image);
+        this.words.push(new Uint32Array(image.data16.buffer));
+      }
+    }
+  }
+
   private readonly colors = new Int32Array(DYE_SIZE);
   private readonly band = new Int32Array(64); // 0..59, plus edge copies at 60 and 63
-  // One pixel row, built two pixels per 32-bit store and copied into both of
-  // the band's rows. The image (480 x 480 = 230400 pixels) is not a power of
-  // two, so masked stores straight into it could not be proved in range once
-  // per loop and each one took the checked path.
-  private readonly line = new Uint16Array(LINE_SIZE);
-  private readonly lineWords = new Uint32Array(this.line.buffer);
-  private readonly lineView = this.line.subarray(0, FIELD_W);
+  // Each word writes two identical RGB565 pixels, independent of byte order.
+  private readonly words: Uint32Array[] = [];
   // Per LUT step, Q16: dye gain to a 5- or 6-bit channel, and the background
   // plus white lift per channel (with +0.5 for rounding).
   private readonly gain31 = new Int32Array(LUT_SIZE);
@@ -52,6 +57,7 @@ export class Renderer {
     const red = mode.background[0];
     const green = mode.background[1];
     const blue = mode.background[2];
+    this.empty = (Math.round(green * 63) << 21) | (Math.round(red * 31) << 11) | Math.round(blue * 31);
     for (let k = 0; k < LUT_SIZE; k++) {
       const m = ((k + 0.5) * lutMax) / LUT_SIZE;
       const edge = Math.min(1, Math.max(0, (m - THRESHOLD_START) / (THRESHOLD_FULL - THRESHOLD_START)));
@@ -93,37 +99,86 @@ export class Renderer {
     }
   }
 
-  /** Upsamples the colours into the image's RGB565 pixels. */
-  draw(pixels: Uint16Array) {
+  // Include one neighbouring cell on each side for the bilinear filter.
+  // Empty tiles are covered by the background and require no image upload.
+  draw() {
+    const colors = this.colors;
+    const empty = this.empty;
+    let index = 0;
+    for (let y = 0; y < DYE_H; y += TILE) {
+      for (let x = 0; x < DYE_W; x += TILE) {
+        const col = Math.max(0, x - 1);
+        const limit = Math.min(DYE_W, x + TILE + 1);
+        const bottom = Math.min(DYE_H, y + TILE + 1);
+        let visible = false;
+        for (let row = Math.max(0, y - 1); row < bottom && !visible; row++) {
+          const end = (row * DYE_W + limit) | 0;
+          for (let i = (row * DYE_W + col) | 0; i < end; i++) {
+            if (colors[i] !== empty) {
+              visible = true;
+              break;
+            }
+          }
+        }
+        this.active[index] = visible ? 1 : 0;
+        if (visible) this.drawTile(this.words[index], x, y);
+        index++;
+      }
+    }
+  }
+
+  blit(ctx: CanvasRenderingContext2D) {
+    let index = 0;
+    for (let y = 0; y < DYE_H; y += TILE) {
+      for (let x = 0; x < DYE_W; x += TILE) {
+        if (this.active[index]) ctx.putImageData(this.images[index], FIELD_X + x * 8, FIELD_Y + y * 8);
+        index++;
+      }
+    }
+  }
+
+  private drawTile(pixels: Uint32Array, left: number, top: number) {
     const colors = this.colors;
     const band = this.band;
     const dyeW = this.dyeW | 0;
     const lastDyeRow = ((this.dyeH | 0) - 1) | 0;
-    const bands = ((this.dyeH | 0) * 4) | 0; // two pixel rows each
-    const rowPixels = this.rowPixels | 0;
-    const bandPixels = (rowPixels * 2) | 0;
-
+    const bands = Math.min(TILE, DYE_H - top) << 2;
+    const right = Math.min(left + TILE, dyeW);
+    const rowPixels = (right - left) * 8;
+    const first = Math.max(0, left - 1);
+    const last = Math.min(dyeW, right + 1);
+    const stride = rowPixels >> 1;
     for (let b = 0; b < bands; b++) {
-      const cell = b >> 2;
+      const cell = top + (b >> 2);
       const sub = b & 3;
       const other = sub < 2 ? Math.max(cell - 1, 0) : Math.min(cell + 1, lastDyeRow);
       const weight = sub === 0 || sub === 3 ? 3 : 1; // of 8, toward `other`
-      const near = cell * dyeW;
-      const far = other * dyeW;
+      const near = Math.imul(cell, dyeW);
+      const far = Math.imul(other, dyeW);
 
-      for (let x = 0; x < dyeW; x++) {
-        const a = colors[(near + x) & 4095];
-        const z = colors[(far + x) & 4095];
+      for (let x = first; x < last; x++) {
+        const a = colors[(near + x) & DYE_MASK];
+        const z = colors[(far + x) & DYE_MASK];
         band[x & 63] = (a + (((z - a) * weight) >> 3)) & SPREAD;
       }
       band[dyeW] = band[dyeW - 1];
       band[63] = band[0];
 
-      const lineWords = this.lineWords;
-      for (let x = 0; x < dyeW; x++) {
+      const offset = Math.imul(b, rowPixels);
+      for (let x = left; x < right; x++) {
         const previous = band[(x - 1) & 63];
         const centre = band[x & 63];
         const next = band[(x + 1) & 63];
+        const word = offset + ((x - left) << 2);
+        if (previous === centre && centre === next) {
+          const pixel = (centre | (centre >> 16)) & 0xffff;
+          const pair = pixel | (pixel << 16);
+          pixels[word] = pixels[word + stride] = pair;
+          pixels[word + 1] = pixels[word + stride + 1] = pair;
+          pixels[word + 2] = pixels[word + stride + 2] = pair;
+          pixels[word + 3] = pixels[word + stride + 3] = pair;
+          continue;
+        }
         const c0 = (centre + (((previous - centre) * 3) >> 3)) & SPREAD;
         const c1 = (centre + ((previous - centre) >> 3)) & SPREAD;
         const c2 = (centre + ((next - centre) >> 3)) & SPREAD;
@@ -133,16 +188,11 @@ export class Renderer {
         const p2 = (c2 | (c2 >> 16)) & 0xffff;
         const p3 = (c3 | (c3 >> 16)) & 0xffff;
 
-        const word = x << 2;
-        lineWords[word & 255] = p0 | (p0 << 16);
-        lineWords[(word + 1) & 255] = p1 | (p1 << 16);
-        lineWords[(word + 2) & 255] = p2 | (p2 << 16);
-        lineWords[(word + 3) & 255] = p3 | (p3 << 16);
+        pixels[word] = pixels[word + stride] = p0 | (p0 << 16);
+        pixels[word + 1] = pixels[word + stride + 1] = p1 | (p1 << 16);
+        pixels[word + 2] = pixels[word + stride + 2] = p2 | (p2 << 16);
+        pixels[word + 3] = pixels[word + stride + 3] = p3 | (p3 << 16);
       }
-
-      const top = b * bandPixels;
-      pixels.set(this.lineView, top);
-      pixels.set(this.lineView, top + rowPixels);
     }
   }
 }

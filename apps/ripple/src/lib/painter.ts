@@ -1,10 +1,7 @@
-import type { CanvasRenderingContext2D, ImageData565 } from "@geastack/core";
+import type { CanvasRenderingContext2D } from "@geastack/core";
+import type { Renderer } from "./render";
 import {
   DOT_X,
-  FIELD_H,
-  FIELD_W,
-  FIELD_X,
-  FIELD_Y,
   HINT_CENTRE_Y,
   INSET,
   LARGE,
@@ -55,10 +52,11 @@ export class ChromePainter {
     this.measure();
   }
 
-  paint(image: ImageData565, mode: number, accent: string, background: string, hintOpacity: number) {
+  paint(renderer: Renderer, mode: number, accent: string, background: string, hintOpacity: number) {
     this.ctx.beginBatch();
-    this.margins(background);
-    this.ctx.putImageData(image, FIELD_X, FIELD_Y);
+    this.setFill(background);
+    this.ctx.fillRect(0, 0, PANEL_W, PANEL_H);
+    renderer.blit(this.ctx);
 
     this.capsule(PILL_LEFT, PILL_TOP, PILL_WIDTH, PILL_HEIGHT, PLATE);
     this.capsule(PILL_LEFT + INSET + SEGMENT * mode, PILL_TOP + INSET, SEGMENT, PILL_HEIGHT - 2 * INSET, CHIP);
@@ -84,20 +82,6 @@ export class ChromePainter {
       this.setAlpha(1);
     }
     this.ctx.endBatch();
-  }
-
-  // The field is a whole number of cells: where the panel is a few pixels
-  // larger, the strip around it is painted in the mode's background.
-  private margins(background: string) {
-    const right = FIELD_X + FIELD_W;
-    const bottom = FIELD_Y + FIELD_H;
-    if (FIELD_X === 0 && FIELD_Y === 0 && right === PANEL_W && bottom === PANEL_H) return;
-
-    this.setFill(background);
-    this.ctx.fillRect(0, 0, PANEL_W, FIELD_Y);
-    this.ctx.fillRect(0, bottom, PANEL_W, PANEL_H - bottom);
-    this.ctx.fillRect(0, FIELD_Y, FIELD_X, FIELD_H);
-    this.ctx.fillRect(right, FIELD_Y, PANEL_W - right, FIELD_H);
   }
 
   // Ink centres, taken once: fillText anchors the line box's top.

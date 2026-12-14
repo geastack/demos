@@ -16,14 +16,16 @@
     "id": "ripple",
     "name": "Ripple",
     "entry": "src/index.tsx",
-    "build": {
-      "diagnostics": {
-        "performanceCounters": false
-      }
-    },
     "targets": {
       "web": true,
-      "esp32": true,
+      "esp32": {
+        "build": {
+          "diagnostics": {
+            "performanceCounters": false
+          }
+        }
+      },
+      "rp2350": true,
       "stm32": true
     },
     "cssDevicePixelRatio": 1
