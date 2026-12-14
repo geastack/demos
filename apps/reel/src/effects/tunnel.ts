@@ -107,8 +107,8 @@ export class Tunnel {
         const texel: i32 = ((c + travel) & 0xff00) | ((c + spin) & 0xff);
         const colour: i32 = palette[((shade[row + x] << 8) | texture[texel & 0xffff]) & 4095];
         const pair: i32 = colour * 0x10001;
-        words[even + x] = pair;
-        words[odd + x] = pair;
+        words[even + x] = native565Pair(pair);
+        words[odd + x] = native565Pair(pair);
       }
     }
   }

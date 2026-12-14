@@ -106,7 +106,7 @@ export class Rotozoom {
         const second: i32 = palette[texture[(((v >> 8) & 0xff00) | ((u >> 16) & 0xff)) & 0xffff] & 255];
         u = u + du;
         v = v + dv;
-        words[line + x] = first | (second << 16);
+        words[line + x] = native565Pair(first | (second << 16));
       }
       rowU = rowU - dv;
       rowV = rowV + du;

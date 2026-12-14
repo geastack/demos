@@ -105,8 +105,8 @@ export class Cells {
         pair = colour | (colour << 16);
       }
       const at = cells[i];
-      words[at & WORD_MASK] = pair;
-      words[(at + HALF_WIDTH) & WORD_MASK] = pair;
+      words[at & WORD_MASK] = native565Pair(pair);
+      words[(at + HALF_WIDTH) & WORD_MASK] = native565Pair(pair);
     }
   }
 
@@ -150,8 +150,8 @@ export class Cells {
       const colour = (mixed | (mixed >>> 16)) & 0xffff;
       const pair = colour | (colour << 16);
       const at = cells[i];
-      words[at & WORD_MASK] = pair;
-      words[(at + HALF_WIDTH) & WORD_MASK] = pair;
+      words[at & WORD_MASK] = native565Pair(pair);
+      words[(at + HALF_WIDTH) & WORD_MASK] = native565Pair(pair);
     }
   }
 
@@ -172,8 +172,8 @@ export class Cells {
       const colour = (mixed | (mixed >>> 16)) & 0xffff;
       const pair = colour | (colour << 16);
       const at = cells[i];
-      words[at & WORD_MASK] = pair;
-      words[(at + HALF_WIDTH) & WORD_MASK] = pair;
+      words[at & WORD_MASK] = native565Pair(pair);
+      words[(at + HALF_WIDTH) & WORD_MASK] = native565Pair(pair);
     }
   }
 
@@ -204,8 +204,8 @@ export class Cells {
         pair = colour | (colour << 16);
       }
       const at = cells[i];
-      words[at & WORD_MASK] = pair;
-      words[(at + HALF_WIDTH) & WORD_MASK] = pair;
+      words[at & WORD_MASK] = native565Pair(pair);
+      words[(at + HALF_WIDTH) & WORD_MASK] = native565Pair(pair);
     }
   }
 }

@@ -139,14 +139,14 @@ export function upscaleRows(field: Uint8Array, palette: Uint16Array, words: Uint
       const b: i32 = field[aboveNext + x];
       const c: i32 = field[below + x];
       const d: i32 = field[belowNext + x];
-      words[even + x] = palette[a & 255] | (palette[((a + b) >> 1) & 255] << 16);
-      words[odd + x] = palette[((a + c) >> 1) & 255] | (palette[((a + b + c + d) >> 2) & 255] << 16);
+      words[even + x] = native565Pair(palette[a & 255] | (palette[((a + b) >> 1) & 255] << 16));
+      words[odd + x] = native565Pair(palette[((a + c) >> 1) & 255] | (palette[((a + b + c + d) >> 2) & 255] << 16));
     }
 
     const a: i32 = field[above + last];
     const c: i32 = field[below + last];
     const edge: i32 = palette[((a + c) >> 1) & 255];
-    words[even + last] = palette[a & 255] * 0x10001;
-    words[odd + last] = edge * 0x10001;
+    words[even + last] = native565Pair(palette[a & 255] * 0x10001);
+    words[odd + last] = native565Pair(edge * 0x10001);
   }
 }

@@ -57,12 +57,12 @@ export const WHITE_SPREAD = 0x07e0f81f;
 // Adds `light`, a spread colour already scaled by its alpha, onto the pixel
 // at `at`, each channel saturating.
 export function addLight(pixels: Uint16Array, at: number, light: number) {
-  const under = pixels[at];
+  const under = standard565(pixels[at]);
   const sum = ((under | (under << 16)) & SPREAD) + light;
   // A channel that overflowed set the spare bit above it: fill it to full.
   const over = sum & 0x08010020;
   const lit = (sum | (over - (over >>> 5)) | ((over >>> 6) & 0x00200000)) & SPREAD;
-  pixels[at] = lit | (lit >>> 16);
+  pixels[at] = native565(lit | (lit >>> 16));
 }
 
 // Integer hash (lowbias32), for particle seeds and scatter.

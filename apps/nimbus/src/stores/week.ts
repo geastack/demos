@@ -32,7 +32,7 @@ export function paintGradient(pixels: Uint16Array, palette: number) {
     const r = channel(STOPS_R, palette, x) & 0xf8;
     const g = channel(STOPS_G, palette, x) & 0xfc;
     const b = channel(STOPS_B, palette, x) & 0xf8;
-    const pixel = (r << 8) | (g << 3) | (b >> 3);
+    const pixel = native565((r << 8) | (g << 3) | (b >> 3));
     for (let y = 0; y < BAR_H; y++) pixels[y * TRACK_W + x] = pixel;
   }
 }
