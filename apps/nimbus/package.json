@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@demos/shared": "*",
-    "@geastack/core": "^0.1.71",
-    "@geastack/gea3d": "^0.1.6"
+    "@geastack/core": "^0.1.96",
+    "@geastack/gea3d": "^0.1.8"
   },
   "gea": {
     "id": "nimbus",
