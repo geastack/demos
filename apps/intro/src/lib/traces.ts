@@ -105,7 +105,7 @@ export class Traces {
       for (let x = GRID_PITCH >> 1; x < right; x += GRID_PITCH) {
         const colour = ramp[(columns[x] + rows[y]) & 255];
         const mixed = ((surface + Math.imul((colour | (colour << 16)) & SPREAD, alpha)) >>> 5) & SPREAD;
-        pixels[(y * WIDTH + x) & PIXEL_MASK] = mixed | (mixed >>> 16);
+        pixels[(y * WIDTH + x) & PIXEL_MASK] = native565(mixed | (mixed >>> 16));
       }
     }
   }
@@ -161,12 +161,12 @@ export class Traces {
         const ink = Math.imul(spread, dim);
         const at = (y * WIDTH + x) & PIXEL_MASK;
         const next = (at + beside) & PIXEL_MASK;
-        const under = pixels[at];
-        const beneath = pixels[next];
+        const under = standard565(pixels[at]);
+        const beneath = standard565(pixels[next]);
         const mixed = ((Math.imul((under | (under << 16)) & SPREAD, keep) + ink) >>> 5) & SPREAD;
         const nextMixed = ((Math.imul((beneath | (beneath << 16)) & SPREAD, keep) + ink) >>> 5) & SPREAD;
-        pixels[at] = mixed | (mixed >>> 16);
-        pixels[next] = nextMixed | (nextMixed >>> 16);
+        pixels[at] = native565(mixed | (mixed >>> 16));
+        pixels[next] = native565(nextMixed | (nextMixed >>> 16));
       }
       walked += length;
       if (walked >= travelled) return;

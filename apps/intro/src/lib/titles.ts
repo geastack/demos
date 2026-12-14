@@ -101,7 +101,7 @@ export class Titles {
     const x = (KICKER_LEFT + column * CHARACTER_PITCH) | 0;
     const top = ((onStatus ? STATUS_Y : COMMAND_Y) - (CURSOR_H >> 1)) | 0;
     for (let y = top; y < top + CURSOR_H; y++) {
-      for (let dx = 0; dx < CURSOR_W; dx++) pixels[(y * WIDTH + x + dx) & PIXEL_MASK] = CYAN;
+      for (let dx = 0; dx < CURSOR_W; dx++) pixels[(y * WIDTH + x + dx) & PIXEL_MASK] = native565(CYAN);
     }
   }
 

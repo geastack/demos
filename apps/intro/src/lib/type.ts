@@ -63,10 +63,10 @@ export class TypeLine {
         if (alpha === 0 || x < first || x >= end) continue;
 
         const at = (out + x) & PIXEL_MASK;
-        const under = pixels[at];
+        const under = standard565(pixels[at]);
         const mixed =
           ((Math.imul((under | (under << 16)) & SPREAD, 32 - alpha) + Math.imul(ink[x], alpha)) >>> 5) & SPREAD;
-        pixels[at] = mixed | (mixed >>> 16);
+        pixels[at] = native565(mixed | (mixed >>> 16));
       }
       out += WIDTH;
     }

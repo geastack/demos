@@ -28,6 +28,6 @@ export function buildPalette(pattern: Pattern, palette: Uint16Array) {
     const r = mix(from, to, 16, t);
     const g = mix(from, to, 8, t);
     const b = mix(from, to, 0, t);
-    palette[i] = ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
+    palette[i] = native565(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
   }
 }

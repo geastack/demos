@@ -171,7 +171,7 @@ export class Renderer {
         const next = band[(x + 1) & 63];
         const word = offset + ((x - left) << 2);
         if (previous === centre && centre === next) {
-          const pixel = (centre | (centre >> 16)) & 0xffff;
+          const pixel = native565((centre | (centre >> 16)) & 0xffff);
           const pair = pixel | (pixel << 16);
           pixels[word] = pixels[word + stride] = pair;
           pixels[word + 1] = pixels[word + stride + 1] = pair;
@@ -183,10 +183,10 @@ export class Renderer {
         const c1 = (centre + ((previous - centre) >> 3)) & SPREAD;
         const c2 = (centre + ((next - centre) >> 3)) & SPREAD;
         const c3 = (centre + (((next - centre) * 3) >> 3)) & SPREAD;
-        const p0 = (c0 | (c0 >> 16)) & 0xffff;
-        const p1 = (c1 | (c1 >> 16)) & 0xffff;
-        const p2 = (c2 | (c2 >> 16)) & 0xffff;
-        const p3 = (c3 | (c3 >> 16)) & 0xffff;
+        const p0 = native565((c0 | (c0 >> 16)) & 0xffff);
+        const p1 = native565((c1 | (c1 >> 16)) & 0xffff);
+        const p2 = native565((c2 | (c2 >> 16)) & 0xffff);
+        const p3 = native565((c3 | (c3 >> 16)) & 0xffff);
 
         pixels[word] = pixels[word + stride] = p0 | (p0 << 16);
         pixels[word + 1] = pixels[word + stride + 1] = p1 | (p1 << 16);

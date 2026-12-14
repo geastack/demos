@@ -204,8 +204,8 @@ export class Scenes {
     const insideLeft: i32 = Math.max(left, Math.min(right, innerLeft | 0)) | 0;
     const insideRight: i32 = Math.max(insideLeft, Math.min(right, innerRight | 0)) | 0;
     for (let x: i32 = 0; x < left; x++) pixels[start + x] = band[from + x];
-    for (let x: i32 = left; x < insideLeft; x++) pixels[start + x] = seam;
-    for (let x: i32 = insideRight; x < right; x++) pixels[start + x] = seam;
+    for (let x: i32 = left; x < insideLeft; x++) pixels[start + x] = native565(seam);
+    for (let x: i32 = insideRight; x < right; x++) pixels[start + x] = native565(seam);
     for (let x: i32 = right; x < width; x++) pixels[start + x] = band[from + x];
   }
 
@@ -220,11 +220,11 @@ export class Scenes {
     const base: i32 = ((first * WIDTH) >> 1) | 0;
     // Shifted right before masking, so arithmetic shifts lose nothing a mask keeps.
     for (let i: i32 = 0; i < count; i++) {
-      const a: i32 = outgoing[i];
-      const b: i32 = words[base + i];
+      const a: i32 = standard565Pair(outgoing[i]);
+      const b: i32 = standard565Pair(words[base + i]);
       const low: i32 = (((a & 0x07e0f81f) * keep + (b & 0x07e0f81f) * alpha) >> 5) & 0x07e0f81f;
       const high: i32 = ((((a >> 5) & 0x07c0f83f) * keep + ((b >> 5) & 0x07c0f83f) * alpha) >> 5) & 0x07c0f83f;
-      words[base + i] = low | (high << 5);
+      words[base + i] = native565Pair(low | (high << 5));
     }
   }
 }

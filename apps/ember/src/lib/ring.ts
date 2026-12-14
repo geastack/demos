@@ -233,7 +233,7 @@ export class Ring {
 
   // Paints the whole image: background, the band at `sweep`, the inner glow.
   paintAll(pixels: Uint16Array, sweep: number, level: number) {
-    pixels.fill(BG_565);
+    pixels.fill(native565(BG_565));
     this.drawnSweep = -1;
     this.draw(pixels, sweep);
     this.glow(pixels, level);
@@ -285,7 +285,7 @@ export class Ring {
       const r = (BG_R + (((INNER_R - BG_R) * w) >> 8) + (d >> 1)) >> 3;
       const g = (BG_G + (((INNER_G - BG_G) * w) >> 8) + (d >> 2)) >> 2;
       const b = (BG_B + (((INNER_B - BG_B) * w) >> 8) + (d >> 1)) >> 3;
-      out[pos[k] & 65535] = (Math.min(r, 31) << 11) | (Math.min(g, 63) << 5) | Math.min(b, 31);
+      out[pos[k] & 65535] = native565((Math.min(r, 31) << 11) | (Math.min(g, 63) << 5) | Math.min(b, 31));
     }
     this.top = Math.max(0, Math.floor(this.center - this.innerRadius));
     this.bottom = Math.min(this.size - 1, Math.ceil(this.center + this.innerRadius));
@@ -306,7 +306,7 @@ export class Ring {
     const out = pixels;
     const pos = this.band.pos;
     const words = lit ? this.band.lit : this.band.bare;
-    for (let k = first; k < end; k++) out[pos[k] & 65535] = words[k];
+    for (let k = first; k < end; k++) out[pos[k] & 65535] = native565(words[k]);
   }
 
   // Around the tip every layer is blended: track, glow, fill, dot. Past the
@@ -361,7 +361,7 @@ export class Ring {
       const b2 = b1 + (((fb - b1) * fillWeight) >> 8);
       const b = b2 + (((DOT_B - b2) * dotWeight) >> 8);
 
-      out[pos[k] & 65535] = ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
+      out[pos[k] & 65535] = native565(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
     }
   }
 
