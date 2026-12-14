@@ -27,8 +27,10 @@ export const VEL_H = Math.ceil(FIELD_H / VEL_CELL) + 2;
 
 export const LARGE = Math.min(PANEL_W, PANEL_H) >= 400;
 export const PORTRAIT = PANEL_H > PANEL_W * 1.1;
-// The amoled panel has rounded corners: keep chrome clear of them.
-export const MARGIN = PORTRAIT ? 24 : 12;
+// The 466 px StopWatch panel clips the square framebuffer to a circle.
+// Keep the full-width simulation but inset both paint and touch geometry.
+const ROUND = PANEL_W === 466 && PANEL_H === PANEL_W;
+export const MARGIN = ROUND ? 76 : PORTRAIT ? 24 : 12;
 
 export const INK = 0;
 export const SMOKE = 1;
@@ -41,7 +43,7 @@ export const SEGMENT = LARGE ? 64 : 56;
 export const INSET = 4;
 export const PILL_HEIGHT = 40;
 export const PILL_WIDTH = SEGMENT * MODE_NAMES.length + 2 * INSET;
-export const PILL_TOP = PORTRAIT ? 20 : 10;
+export const PILL_TOP = ROUND ? 78 : PORTRAIT ? 20 : 10;
 export const PILL_LEFT = PANEL_W - MARGIN - PILL_WIDTH;
 export const PILL_CENTRE_Y = PILL_TOP + PILL_HEIGHT / 2;
 
@@ -49,4 +51,4 @@ export const PILL_CENTRE_Y = PILL_TOP + PILL_HEIGHT / 2;
 export const DOT_X = MARGIN + 9;
 export const WORDMARK_X = MARGIN + 20;
 
-export const HINT_CENTRE_Y = PANEL_H - (PORTRAIT ? 32 : 20);
+export const HINT_CENTRE_Y = PANEL_H - (ROUND ? 48 : PORTRAIT ? 32 : 20);

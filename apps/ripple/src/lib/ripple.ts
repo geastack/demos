@@ -1,7 +1,5 @@
 import type { GeaCanvasElement } from "@geastack/core";
 import {
-  FIELD_H,
-  FIELD_W,
   FIELD_X,
   FIELD_Y,
   INK,
@@ -134,14 +132,14 @@ class Ripple {
     }
 
     const ctx = canvas.getContext("2d");
-    const image = ctx.createImageData565(FIELD_W, FIELD_H);
+    this.renderer.allocate(ctx);
     const painter = new ChromePainter(ctx);
     const frame = (timeMs: number) => {
       const now = Date.now();
       this.motion.frame(timeMs, this.idle(now));
       this.renderer.tone(this.motion.fluid);
-      this.renderer.draw(image.data16);
-      painter.paint(image, this.mode, this.accent, this.background, this.hintOpacity(now));
+      this.renderer.draw();
+      painter.paint(this.renderer, this.mode, this.accent, this.background, this.hintOpacity(now));
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);

@@ -17,13 +17,15 @@ import { DYE_CELL, DYE_H, DYE_W, VEL_CELL, VEL_H, VEL_W } from "./layout";
 // Velocity: VEL_CELL px cells plus a ring of wall cells just outside the field,
 // in Q8 velocity cells per second. Dye: DYE_CELL px cells, cell i centred on
 // pixel 8i + 4, 16-bit fixed point per channel (DYE_UNIT is 1.0). The grid
-// sizes come from the screen (layout.ts); the tables below are sized for the
-// largest panel (480x480).
-const VEL_SIZE = 1024; // power of two >= VEL_W * VEL_H
+// sizes come from the screen. Keep power-of-two storage for masked gathers,
+// including 30 x 40 velocity and 56 x 75 dye cells on 450 x 600 panels.
+const VEL_SIZE = VEL_W * VEL_H > 1024 ? 2048 : 1024;
+const VEL_MASK = VEL_SIZE - 1;
 const VEL_UNITS_PER_PX = 16; // Q8 velocity cells per px: 256 / VEL_CELL
 const VEL_MIN = 128; // advection keeps sample points half a cell inside the ring
 
-export const DYE_SIZE = 4096; // power of two >= DYE_W * DYE_H
+export const DYE_SIZE = DYE_W * DYE_H > 4096 ? 8192 : 4096;
+export const DYE_MASK = DYE_SIZE - 1;
 export const DYE_UNIT = 16000;
 const DYE_CENTRE = 4;
 const DYE_LIMIT = 64000;
@@ -45,7 +47,6 @@ const RIGHT = 1;
 const REACH_MASK = 0x3fff;
 const FADE_MASK = 0x1fff;
 const SCALE_MASK = 0xffff;
-const WEIGHT_MASK = 255;
 
 export type FluidParams = {
   vorticity: number;
@@ -95,13 +96,10 @@ export class Fluid {
   private readonly velY = new Int32Array(VEL_SIZE);
   private readonly dyeUnder = new Int32Array(VEL_SIZE);
 
-  // Per dye cell: its own grid position (Q8), and where it samples the
-  // velocity grid (top-left cell of the bilinear 2x2, Q8 weights).
-  private readonly dyeX = new Int32Array(DYE_SIZE);
-  private readonly dyeY = new Int32Array(DYE_SIZE);
-  private readonly sampleCell = new Int32Array(DYE_SIZE);
-  private readonly sampleX = new Int32Array(DYE_SIZE);
-  private readonly sampleY = new Int32Array(DYE_SIZE);
+  // One sequential read per dye cell. Bits 0..10 hold the velocity index,
+  // then two Q8 weights and the dye coordinates fit in the remaining bits
+  // because each weight is either 64 or 192 on the half-cell grid.
+  private readonly samples = new Uint32Array(DYE_SIZE);
 
   // 65536 / k: normalises the confinement direction without a division.
   private readonly reciprocal = new Int32Array(1024);
@@ -245,7 +243,7 @@ export class Fluid {
       if (interior[c] === 0) continue;
 
       const d = dyeUnder[c];
-      v[c] -= (scale * (red[d & 4095] + green[d & 4095] + blue[d & 4095])) >> 16;
+      v[c] -= (scale * (red[d & DYE_MASK] + green[d & DYE_MASK] + blue[d & DYE_MASK])) >> 16;
     }
   }
 
@@ -296,13 +294,13 @@ export class Fluid {
   // Semi-Lagrangian self-advection: each cell takes the velocity found where
   // its fluid was dt ago, faded by `fade` (Q12).
   private advectVelocity(stepReach: number, stepFade: number) {
-    const reach = stepReach & REACH_MASK;
-    const fade = stepFade & FADE_MASK;
-    const velW = this.velW | 0;
-    const lastVelRow = this.lastVelRow | 0;
-    const velMaxX = this.velMaxX | 0;
-    const velMaxY = this.velMaxY | 0;
-    const down = velW;
+    const reach: i32 = stepReach & REACH_MASK;
+    const fade: i32 = stepFade & FADE_MASK;
+    const velW: i32 = this.velW | 0;
+    const lastVelRow: i32 = this.lastVelRow | 0;
+    const velMaxX: i32 = this.velMaxX | 0;
+    const velMaxY: i32 = this.velMaxY | 0;
+    const down: i32 = velW;
     const u = this.u;
     const v = this.v;
     const nextU = this.nextU;
@@ -311,29 +309,29 @@ export class Fluid {
     const velX = this.velX;
     const velY = this.velY;
 
-    for (let c = velW; c < lastVelRow; c++) {
+    for (let c: i32 = velW; c < lastVelRow; c++) {
       if (interior[c] === 0) continue;
 
-      const x = Math.min(velMaxX, Math.max(VEL_MIN, velX[c] - ((u[c] * reach) >> 16)));
-      const y = Math.min(velMaxY, Math.max(VEL_MIN, velY[c] - ((v[c] * reach) >> 16)));
-      const at = (y >> 8) * velW + (x >> 8);
-      const fx = x & 255;
-      const fy = y & 255;
+      const x: i32 = Math.min(velMaxX, Math.max(VEL_MIN, velX[c] - ((u[c] * reach) >> 16)));
+      const y: i32 = Math.min(velMaxY, Math.max(VEL_MIN, velY[c] - ((v[c] * reach) >> 16)));
+      const at: i32 = (y >> 8) * velW + (x >> 8);
+      const fx: i32 = x & 255;
+      const fy: i32 = y & 255;
 
-      const u00 = u[at & 1023];
-      const u01 = u[(at + RIGHT) & 1023];
-      const u10 = u[(at + down) & 1023];
-      const u11 = u[(at + down + RIGHT) & 1023];
-      const uTop = u00 + (((u01 - u00) * fx) >> 8);
-      const uBottom = u10 + (((u11 - u10) * fx) >> 8);
+      const u00: i32 = u[at & VEL_MASK];
+      const u01: i32 = u[(at + RIGHT) & VEL_MASK];
+      const u10: i32 = u[(at + down) & VEL_MASK];
+      const u11: i32 = u[(at + down + RIGHT) & VEL_MASK];
+      const uTop: i32 = u00 + (((u01 - u00) * fx) >> 8);
+      const uBottom: i32 = u10 + (((u11 - u10) * fx) >> 8);
       nextU[c] = ((uTop + (((uBottom - uTop) * fy) >> 8)) * fade) >> 12;
 
-      const v00 = v[at & 1023];
-      const v01 = v[(at + RIGHT) & 1023];
-      const v10 = v[(at + down) & 1023];
-      const v11 = v[(at + down + RIGHT) & 1023];
-      const vTop = v00 + (((v01 - v00) * fx) >> 8);
-      const vBottom = v10 + (((v11 - v10) * fx) >> 8);
+      const v00: i32 = v[at & VEL_MASK];
+      const v01: i32 = v[(at + RIGHT) & VEL_MASK];
+      const v10: i32 = v[(at + down) & VEL_MASK];
+      const v11: i32 = v[(at + down + RIGHT) & VEL_MASK];
+      const vTop: i32 = v00 + (((v01 - v00) * fx) >> 8);
+      const vBottom: i32 = v10 + (((v11 - v10) * fx) >> 8);
       nextV[c] = ((vTop + (((vBottom - vTop) * fy) >> 8)) * fade) >> 12;
     }
 
@@ -347,14 +345,14 @@ export class Fluid {
   // Carries the dye along the velocity field, faded by `fade` (Q12). A dye
   // cell is half a velocity cell, so the reach doubles.
   private advectDye(stepReach: number, stepFade: number) {
-    const reach = stepReach & REACH_MASK;
-    const fade = stepFade & FADE_MASK;
-    const velW = this.velW | 0;
-    const dyeW = this.dyeW | 0;
-    const dyeCells = this.dyeCells | 0;
-    const dyeMaxX = this.dyeMaxX | 0;
-    const dyeMaxY = this.dyeMaxY | 0;
-    const down = velW;
+    const reach: i32 = stepReach & REACH_MASK;
+    const fade: i32 = stepFade & FADE_MASK;
+    const velW: i32 = this.velW | 0;
+    const dyeW: i32 = this.dyeW | 0;
+    const dyeCells: i32 = this.dyeCells | 0;
+    const dyeMaxX: i32 = this.dyeMaxX | 0;
+    const dyeMaxY: i32 = this.dyeMaxY | 0;
+    const down: i32 = velW;
     const u = this.u;
     const v = this.v;
     const red = this.red;
@@ -363,63 +361,62 @@ export class Fluid {
     const nextRed = this.nextRed;
     const nextGreen = this.nextGreen;
     const nextBlue = this.nextBlue;
-    const dyeX = this.dyeX;
-    const dyeY = this.dyeY;
-    const sampleCell = this.sampleCell;
-    const sampleX = this.sampleX;
-    const sampleY = this.sampleY;
-    const dyeRight = 1;
-    const dyeDown = dyeW;
+    const samples = this.samples;
+    const dyeRight: i32 = 1;
+    const dyeDown: i32 = dyeW;
 
-    for (let c = 0; c < dyeCells; c++) {
-      const at = sampleCell[c];
-      const wx = sampleX[c] & WEIGHT_MASK;
-      const wy = sampleY[c] & WEIGHT_MASK;
+    for (let c: i32 = 0; c < dyeCells; c++) {
+      const sample: i32 = samples[c];
+      const at: i32 = sample & 2047;
+      const wx: i32 = ((sample >> 4) & 128) + 64;
+      const wy: i32 = ((sample >> 5) & 128) + 64;
+      const dyeX: i32 = (sample >> 5) & 0xff00;
+      const dyeY: i32 = (sample >> 13) & 0xff00;
 
-      const u00 = u[at & 1023];
-      const u01 = u[(at + RIGHT) & 1023];
-      const u10 = u[(at + down) & 1023];
-      const u11 = u[(at + down + RIGHT) & 1023];
-      const uTop = u00 + (((u01 - u00) * wx) >> 8);
-      const uBottom = u10 + (((u11 - u10) * wx) >> 8);
-      const flowX = uTop + (((uBottom - uTop) * wy) >> 8);
+      const u00: i32 = u[at & VEL_MASK];
+      const u01: i32 = u[(at + RIGHT) & VEL_MASK];
+      const u10: i32 = u[(at + down) & VEL_MASK];
+      const u11: i32 = u[(at + down + RIGHT) & VEL_MASK];
+      const uTop: i32 = u00 + (((u01 - u00) * wx) >> 8);
+      const uBottom: i32 = u10 + (((u11 - u10) * wx) >> 8);
+      const flowX: i32 = uTop + (((uBottom - uTop) * wy) >> 8);
 
-      const v00 = v[at & 1023];
-      const v01 = v[(at + RIGHT) & 1023];
-      const v10 = v[(at + down) & 1023];
-      const v11 = v[(at + down + RIGHT) & 1023];
-      const vTop = v00 + (((v01 - v00) * wx) >> 8);
-      const vBottom = v10 + (((v11 - v10) * wx) >> 8);
-      const flowY = vTop + (((vBottom - vTop) * wy) >> 8);
+      const v00: i32 = v[at & VEL_MASK];
+      const v01: i32 = v[(at + RIGHT) & VEL_MASK];
+      const v10: i32 = v[(at + down) & VEL_MASK];
+      const v11: i32 = v[(at + down + RIGHT) & VEL_MASK];
+      const vTop: i32 = v00 + (((v01 - v00) * wx) >> 8);
+      const vBottom: i32 = v10 + (((v11 - v10) * wx) >> 8);
+      const flowY: i32 = vTop + (((vBottom - vTop) * wy) >> 8);
 
-      const x = Math.min(dyeMaxX, Math.max(0, dyeX[c] - ((flowX * reach) >> 15)));
-      const y = Math.min(dyeMaxY, Math.max(0, dyeY[c] - ((flowY * reach) >> 15)));
-      const from = (y >> 8) * dyeW + (x >> 8);
-      const fx = x & 255;
-      const fy = y & 255;
+      const x: i32 = Math.min(dyeMaxX, Math.max(0, dyeX - ((flowX * reach) >> 15)));
+      const y: i32 = Math.min(dyeMaxY, Math.max(0, dyeY - ((flowY * reach) >> 15)));
+      const from: i32 = (y >> 8) * dyeW + (x >> 8);
+      const fx: i32 = x & 255;
+      const fy: i32 = y & 255;
 
-      const r00 = red[from & 4095];
-      const r01 = red[(from + dyeRight) & 4095];
-      const r10 = red[(from + dyeDown) & 4095];
-      const r11 = red[(from + dyeDown + dyeRight) & 4095];
-      const rTop = r00 + (((r01 - r00) * fx) >> 8);
-      const rBottom = r10 + (((r11 - r10) * fx) >> 8);
+      const r00: i32 = red[from & DYE_MASK];
+      const r01: i32 = red[(from + dyeRight) & DYE_MASK];
+      const r10: i32 = red[(from + dyeDown) & DYE_MASK];
+      const r11: i32 = red[(from + dyeDown + dyeRight) & DYE_MASK];
+      const rTop: i32 = r00 + (((r01 - r00) * fx) >> 8);
+      const rBottom: i32 = r10 + (((r11 - r10) * fx) >> 8);
       nextRed[c] = ((rTop + (((rBottom - rTop) * fy) >> 8)) * fade) >> 12;
 
-      const g00 = green[from & 4095];
-      const g01 = green[(from + dyeRight) & 4095];
-      const g10 = green[(from + dyeDown) & 4095];
-      const g11 = green[(from + dyeDown + dyeRight) & 4095];
-      const gTop = g00 + (((g01 - g00) * fx) >> 8);
-      const gBottom = g10 + (((g11 - g10) * fx) >> 8);
+      const g00: i32 = green[from & DYE_MASK];
+      const g01: i32 = green[(from + dyeRight) & DYE_MASK];
+      const g10: i32 = green[(from + dyeDown) & DYE_MASK];
+      const g11: i32 = green[(from + dyeDown + dyeRight) & DYE_MASK];
+      const gTop: i32 = g00 + (((g01 - g00) * fx) >> 8);
+      const gBottom: i32 = g10 + (((g11 - g10) * fx) >> 8);
       nextGreen[c] = ((gTop + (((gBottom - gTop) * fy) >> 8)) * fade) >> 12;
 
-      const b00 = blue[from & 4095];
-      const b01 = blue[(from + dyeRight) & 4095];
-      const b10 = blue[(from + dyeDown) & 4095];
-      const b11 = blue[(from + dyeDown + dyeRight) & 4095];
-      const bTop = b00 + (((b01 - b00) * fx) >> 8);
-      const bBottom = b10 + (((b11 - b10) * fx) >> 8);
+      const b00: i32 = blue[from & DYE_MASK];
+      const b01: i32 = blue[(from + dyeRight) & DYE_MASK];
+      const b10: i32 = blue[(from + dyeDown) & DYE_MASK];
+      const b11: i32 = blue[(from + dyeDown + dyeRight) & DYE_MASK];
+      const bTop: i32 = b00 + (((b01 - b00) * fx) >> 8);
+      const bBottom: i32 = b10 + (((b11 - b10) * fx) >> 8);
       nextBlue[c] = ((bTop + (((bBottom - bTop) * fy) >> 8)) * fade) >> 12;
     }
 
@@ -543,15 +540,10 @@ export class Fluid {
     for (let j = 0; j < dyeH; j++) {
       for (let i = 0; i < dyeW; i++) {
         const c = j * dyeW + i;
-        this.dyeX[c] = i * 256;
-        this.dyeY[c] = j * 256;
-        // The cell's centre, pixel 8i + 4, is velocity coordinate
-        // (8i + 4) / 16 + 0.5 = i / 2 + 0.75: 128i + 192 in Q8.
         const x = 128 * i + 192;
         const y = 128 * j + 192;
-        this.sampleCell[c] = (y >> 8) * velW + (x >> 8);
-        this.sampleX[c] = x & 255;
-        this.sampleY[c] = y & 255;
+        const at = (y >> 8) * velW + (x >> 8);
+        this.samples[c] = at | ((x & 128) << 4) | ((y & 128) << 5) | (i << 13) | (j << 21);
       }
     }
 
