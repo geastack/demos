@@ -96,9 +96,7 @@ export class Fluid {
   private readonly velY = new Int32Array(VEL_SIZE);
   private readonly dyeUnder = new Int32Array(VEL_SIZE);
 
-  // One sequential read per dye cell. Bits 0..10 hold the velocity index,
-  // then two Q8 weights and the dye coordinates fit in the remaining bits
-  // because each weight is either 64 or 192 on the half-cell grid.
+  // Backtraced source cell in the high half, Q8 fractions below it.
   private readonly samples = new Uint32Array(DYE_SIZE);
 
   // 65536 / k: normalises the confinement direction without a division.
@@ -264,21 +262,40 @@ export class Fluid {
     for (let c = velW; c < lastVelRow; c++) {
       if (interior[c] === 0) continue;
 
-      divergence[c] = (u[c + RIGHT] - u[c + LEFT] + v[c + down] - v[c + up]) >> 1;
+      divergence[c] = u[c + RIGHT] - u[c + LEFT] + v[c + down] - v[c + up];
+    }
+
+    // The wall entries stay zero. Shift the whole contiguous field in one pass.
+    for (let i: i32 = 0; i < velCells; i++) {
+      divergence[i] = divergence[i] >> 1;
     }
 
     for (let c = 0; c < velCells; c++) {
       pressure[c] = (pressure[c] * PRESSURE_CARRY) >> 8;
     }
 
+    const width: i32 = (velW - 1) | 0;
+    const bottom: i32 = (lastVelRow - velW) | 0;
     for (let iteration = 0; iteration < PRESSURE_ITERATIONS; iteration++) {
-      for (let c = velW; c < lastVelRow; c++) {
-        if (interior[c] === 0) continue;
-
-        const around = pressure[c + LEFT] + pressure[c + RIGHT] + pressure[c + up] + pressure[c + down];
-        pressure[c] = (around - divergence[c]) >> 2;
+      // Keep all reads and writes in the same array. The compiler can
+      // check each row's index ranges once before the Gauss-Seidel sweep.
+      for (let row: i32 = velW; row < lastVelRow; row += velW) {
+        const north: i32 = (row - velW) | 0;
+        const south: i32 = (row + velW) | 0;
+        const east: i32 = (row + 1) | 0;
+        let left: i32 = pressure[row];
+        for (let x: i32 = 1; x < width; x++) {
+          left = (left + pressure[east + x] + pressure[north + x] + pressure[south + x] - divergence[row + x]) >> 2;
+          pressure[row + x] = left;
+        }
+        // Only this row consumes its side walls, and it has finished.
+        pressure[row] = pressure[east];
+        pressure[row + width] = left;
       }
-      this.wallPressure();
+      for (let x: i32 = 0; x < velW; x++) {
+        pressure[x] = pressure[velW + x];
+        pressure[lastVelRow + x] = pressure[bottom + x];
+      }
     }
 
     for (let c = velW; c < lastVelRow; c++) {
@@ -352,7 +369,6 @@ export class Fluid {
     const dyeCells: i32 = this.dyeCells | 0;
     const dyeMaxX: i32 = this.dyeMaxX | 0;
     const dyeMaxY: i32 = this.dyeMaxY | 0;
-    const down: i32 = velW;
     const u = this.u;
     const v = this.v;
     const red = this.red;
@@ -362,63 +378,46 @@ export class Fluid {
     const nextGreen = this.nextGreen;
     const nextBlue = this.nextBlue;
     const samples = this.samples;
-    const dyeRight: i32 = 1;
-    const dyeDown: i32 = dyeW;
-
-    for (let c: i32 = 0; c < dyeCells; c++) {
-      const sample: i32 = samples[c];
-      const at: i32 = sample & 2047;
-      const wx: i32 = ((sample >> 4) & 128) + 64;
-      const wy: i32 = ((sample >> 5) & 128) + 64;
-      const dyeX: i32 = (sample >> 5) & 0xff00;
-      const dyeY: i32 = (sample >> 13) & 0xff00;
-
-      const u00: i32 = u[at & VEL_MASK];
-      const u01: i32 = u[(at + RIGHT) & VEL_MASK];
-      const u10: i32 = u[(at + down) & VEL_MASK];
-      const u11: i32 = u[(at + down + RIGHT) & VEL_MASK];
-      const uTop: i32 = u00 + (((u01 - u00) * wx) >> 8);
-      const uBottom: i32 = u10 + (((u11 - u10) * wx) >> 8);
-      const flowX: i32 = uTop + (((uBottom - uTop) * wy) >> 8);
-
-      const v00: i32 = v[at & VEL_MASK];
-      const v01: i32 = v[(at + RIGHT) & VEL_MASK];
-      const v10: i32 = v[(at + down) & VEL_MASK];
-      const v11: i32 = v[(at + down + RIGHT) & VEL_MASK];
-      const vTop: i32 = v00 + (((v01 - v00) * wx) >> 8);
-      const vBottom: i32 = v10 + (((v11 - v10) * wx) >> 8);
-      const flowY: i32 = vTop + (((vBottom - vTop) * wy) >> 8);
-
-      const x: i32 = Math.min(dyeMaxX, Math.max(0, dyeX - ((flowX * reach) >> 15)));
-      const y: i32 = Math.min(dyeMaxY, Math.max(0, dyeY - ((flowY * reach) >> 15)));
-      const from: i32 = (y >> 8) * dyeW + (x >> 8);
-      const fx: i32 = x & 255;
-      const fy: i32 = y & 255;
-
-      const r00: i32 = red[from & DYE_MASK];
-      const r01: i32 = red[(from + dyeRight) & DYE_MASK];
-      const r10: i32 = red[(from + dyeDown) & DYE_MASK];
-      const r11: i32 = red[(from + dyeDown + dyeRight) & DYE_MASK];
-      const rTop: i32 = r00 + (((r01 - r00) * fx) >> 8);
-      const rBottom: i32 = r10 + (((r11 - r10) * fx) >> 8);
-      nextRed[c] = ((rTop + (((rBottom - rTop) * fy) >> 8)) * fade) >> 12;
-
-      const g00: i32 = green[from & DYE_MASK];
-      const g01: i32 = green[(from + dyeRight) & DYE_MASK];
-      const g10: i32 = green[(from + dyeDown) & DYE_MASK];
-      const g11: i32 = green[(from + dyeDown + dyeRight) & DYE_MASK];
-      const gTop: i32 = g00 + (((g01 - g00) * fx) >> 8);
-      const gBottom: i32 = g10 + (((g11 - g10) * fx) >> 8);
-      nextGreen[c] = ((gTop + (((gBottom - gTop) * fy) >> 8)) * fade) >> 12;
-
-      const b00: i32 = blue[from & DYE_MASK];
-      const b01: i32 = blue[(from + dyeRight) & DYE_MASK];
-      const b10: i32 = blue[(from + dyeDown) & DYE_MASK];
-      const b11: i32 = blue[(from + dyeDown + dyeRight) & DYE_MASK];
-      const bTop: i32 = b00 + (((b01 - b00) * fx) >> 8);
-      const bBottom: i32 = b10 + (((b11 - b10) * fx) >> 8);
-      nextBlue[c] = ((bTop + (((bBottom - bTop) * fy) >> 8)) * fade) >> 12;
+    // Each pair of dye rows samples the same two velocity rows. Keep
+    // horizontal interpolants in the retired velocity buffers and rotate
+    // their offsets when the upper row changes. Round on each axis as before.
+    const hu = this.nextU;
+    const hv = this.nextV;
+    const dyeH: i32 = this.dyeH | 0;
+    let top: i32 = 0;
+    let bottom: i32 = dyeW;
+    let c: i32 = 0;
+    for (let j: i32 = -1; j < dyeH; j++) {
+      if ((j & 1) !== 0 || j === 0) {
+        top = bottom;
+        bottom = dyeW - top;
+        const row: i32 = Math.imul(j < 0 ? 0 : (j + 3) >> 1, velW);
+        for (let i: i32 = 0; i < dyeW; i++) {
+          const at: i32 = row + ((i + 1) >> 1);
+          const wx: i32 = 192 - ((i & 1) << 7);
+          const a: i32 = u[at];
+          const b: i32 = v[at];
+          hu[bottom + i] = a + (((u[at + 1] - a) * wx) >> 8);
+          hv[bottom + i] = b + (((v[at + 1] - b) * wx) >> 8);
+        }
+      }
+      if (j < 0) continue;
+      const wy: i32 = 192 - ((j & 1) << 7);
+      for (let i: i32 = 0; i < dyeW; i++) {
+        const a: i32 = hu[top + i];
+        const b: i32 = hv[top + i];
+        const flowX: i32 = a + (((hu[bottom + i] - a) * wy) >> 8);
+        const flowY: i32 = b + (((hv[bottom + i] - b) * wy) >> 8);
+        const x: i32 = Math.min(dyeMaxX, Math.max(0, (i << 8) - ((flowX * reach) >> 15)));
+        const y: i32 = Math.min(dyeMaxY, Math.max(0, (j << 8) - ((flowY * reach) >> 15)));
+        const from: i32 = Math.imul(y >> 8, dyeW) + (x >> 8);
+        samples[c++] = (from << 16) | ((y & 255) << 8) | (x & 255);
+      }
     }
+
+    this.resample(red, nextRed, samples, dyeCells, dyeW, fade);
+    this.resample(green, nextGreen, samples, dyeCells, dyeW, fade);
+    this.resample(blue, nextBlue, samples, dyeCells, dyeW, fade);
 
     this.red = nextRed;
     this.green = nextGreen;
@@ -426,6 +425,22 @@ export class Fluid {
     this.nextRed = red;
     this.nextGreen = green;
     this.nextBlue = blue;
+  }
+
+  private resample(src: Uint16Array, dst: Uint16Array, map: Uint32Array, count: i32, width: i32, fade: i32) {
+    for (let i: i32 = 0; i < count; i++) {
+      const sample: i32 = map[i];
+      const at: i32 = sample >>> 16;
+      const fx: i32 = sample & 255;
+      const fy: i32 = (sample >> 8) & 255;
+      const a: i32 = src[at];
+      const b: i32 = src[at + width];
+      const top: i32 = a + (((src[at + 1] - a) * fx) >> 8);
+      const bottom: i32 = b + (((src[at + width + 1] - b) * fx) >> 8);
+      dst[i] = top + (((bottom - top) * fy) >> 8);
+    }
+    // A separate contiguous pass keeps the eight-lane Q12 multiply.
+    for (let i: i32 = 0; i < count; i++) dst[i] = (dst[i] * fade) >> 12;
   }
 
   // Walls on the panel edge: the ring cells flip the normal velocity
@@ -449,27 +464,6 @@ export class Fluid {
       v[x] = -v[down + x];
       u[lastVelRow + x] = u[aboveLastVelRow + x];
       v[lastVelRow + x] = -v[aboveLastVelRow + x];
-    }
-  }
-
-  // Zero pressure gradient across the walls.
-  private wallPressure() {
-    const velW = this.velW | 0;
-    const lastVelRow = this.lastVelRow | 0;
-    const aboveLastVelRow = this.aboveLastVelRow | 0;
-    const down = velW;
-    const rightWall = (velW - 1) | 0;
-    const rightInner = (velW - 2) | 0;
-    const pressure = this.pressure;
-
-    for (let row = 0; row <= lastVelRow; row += velW) {
-      pressure[row] = pressure[row + RIGHT];
-      pressure[row + rightWall] = pressure[row + rightInner];
-    }
-
-    for (let x = 0; x < velW; x++) {
-      pressure[x] = pressure[down + x];
-      pressure[lastVelRow + x] = pressure[aboveLastVelRow + x];
     }
   }
 
@@ -534,16 +528,6 @@ export class Fluid {
         const dyeCol = Math.min(dyeW - 1, Math.max(0, 2 * i - 1));
         const dyeRow = Math.min(dyeH - 1, Math.max(0, 2 * j - 1));
         this.dyeUnder[c] = dyeRow * dyeW + dyeCol;
-      }
-    }
-
-    for (let j = 0; j < dyeH; j++) {
-      for (let i = 0; i < dyeW; i++) {
-        const c = j * dyeW + i;
-        const x = 128 * i + 192;
-        const y = 128 * j + 192;
-        const at = (y >> 8) * velW + (x >> 8);
-        this.samples[c] = at | ((x & 128) << 4) | ((y & 128) << 5) | (i << 13) | (j << 21);
       }
     }
 

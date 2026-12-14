@@ -33,7 +33,7 @@ export class Renderer {
   allocate(ctx: CanvasRenderingContext2D) {
     for (let y = 0; y < DYE_H; y += TILE) {
       for (let x = 0; x < DYE_W; x += TILE) {
-        const image = ctx.createImageData565(Math.min(TILE, DYE_W - x) * 8, Math.min(TILE, DYE_H - y) * 8);
+        const image = ctx.createImageData565(Math.min(TILE, DYE_W - x) * 4, Math.min(TILE, DYE_H - y) * 4);
         this.images.push(image);
         this.words.push(new Uint32Array(image.data16.buffer));
       }
@@ -131,7 +131,10 @@ export class Renderer {
     let index = 0;
     for (let y = 0; y < DYE_H; y += TILE) {
       for (let x = 0; x < DYE_W; x += TILE) {
-        if (this.active[index]) ctx.putImageData(this.images[index], FIELD_X + x * 8, FIELD_Y + y * 8);
+        if (this.active[index]) {
+          const image = this.images[index];
+          ctx.drawImageData(image, FIELD_X + x * 8, FIELD_Y + y * 8, image.width * 2, image.height * 2);
+        }
         index++;
       }
     }
@@ -144,10 +147,10 @@ export class Renderer {
     const lastDyeRow = ((this.dyeH | 0) - 1) | 0;
     const bands = Math.min(TILE, DYE_H - top) << 2;
     const right = Math.min(left + TILE, dyeW);
-    const rowPixels = (right - left) * 8;
+    // Two packed words per cell per row. Canvas repeats each sample in a 2×2 block.
+    const rowPixels = (right - left) * 2;
     const first = Math.max(0, left - 1);
     const last = Math.min(dyeW, right + 1);
-    const stride = rowPixels >> 1;
     for (let b = 0; b < bands; b++) {
       const cell = top + (b >> 2);
       const sub = b & 3;
@@ -169,14 +172,12 @@ export class Renderer {
         const previous = band[(x - 1) & 63];
         const centre = band[x & 63];
         const next = band[(x + 1) & 63];
-        const word = offset + ((x - left) << 2);
+        const word = offset + ((x - left) << 1);
         if (previous === centre && centre === next) {
           const pixel = native565((centre | (centre >> 16)) & 0xffff);
           const pair = pixel | (pixel << 16);
-          pixels[word] = pixels[word + stride] = pair;
-          pixels[word + 1] = pixels[word + stride + 1] = pair;
-          pixels[word + 2] = pixels[word + stride + 2] = pair;
-          pixels[word + 3] = pixels[word + stride + 3] = pair;
+          pixels[word] = pair;
+          pixels[word + 1] = pair;
           continue;
         }
         const c0 = (centre + (((previous - centre) * 3) >> 3)) & SPREAD;
@@ -188,10 +189,8 @@ export class Renderer {
         const p2 = native565((c2 | (c2 >> 16)) & 0xffff);
         const p3 = native565((c3 | (c3 >> 16)) & 0xffff);
 
-        pixels[word] = pixels[word + stride] = p0 | (p0 << 16);
-        pixels[word + 1] = pixels[word + stride + 1] = p1 | (p1 << 16);
-        pixels[word + 2] = pixels[word + stride + 2] = p2 | (p2 << 16);
-        pixels[word + 3] = pixels[word + stride + 3] = p3 | (p3 << 16);
+        pixels[word] = p0 | (p1 << 16);
+        pixels[word + 1] = p2 | (p3 << 16);
       }
     }
   }
