@@ -140,8 +140,8 @@ export class Spark {
         const b = Math.min(31, (SURFACE_LEVEL * 256 + 255 * c + 255 * m + 255 * w + threshold * 128) >> 11);
         const colour = (r << 11) | (g << 5) | b;
         const pair = colour | (colour << 16);
-        words[(rowWord + bx) & WORD_MASK] = native565Pair(pair);
-        words[(rowWord + bx + halfWidth) & WORD_MASK] = native565Pair(pair);
+        words[(rowWord + bx) & WORD_MASK] = pair;
+        words[(rowWord + bx + halfWidth) & WORD_MASK] = pair;
       }
     }
   }

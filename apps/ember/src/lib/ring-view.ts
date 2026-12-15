@@ -1,4 +1,4 @@
-import type { CanvasRenderingContext2D, GeaCanvasElement, ImageData565 } from "@geastack/core";
+import type { CanvasRenderingContext2D, GeaCanvasElement, ImageData } from "@geastack/core";
 import type { Ring } from "./ring";
 
 const ATTACH_TRIES = 12;
@@ -12,7 +12,7 @@ export class RingView {
   private readonly ring: Ring;
   private readonly canvasId: string;
   private ctx: CanvasRenderingContext2D | null = null;
-  private image: ImageData565 | null = null;
+  private image: ImageData | null = null;
   private whole = true;
   private session = 0;
   private sweep = -1;
@@ -48,7 +48,7 @@ export class RingView {
     if (!ctx || !image || !this.ring.ready()) return;
 
     const ring = this.ring;
-    const pixels = image.data16;
+    const pixels = new Uint32Array(image.data.buffer);
     if (this.whole) {
       ring.paintAll(pixels, sweep, level);
       this.sweep = sweep;
@@ -93,7 +93,7 @@ export class RingView {
     }
 
     const ctx = canvas.getContext("2d");
-    if (!this.image) this.image = ctx.createImageData565(this.ring.size, this.ring.size);
+    if (!this.image) this.image = ctx.createImageData(this.ring.size, this.ring.size);
     this.ctx = ctx;
     this.whole = true;
   }

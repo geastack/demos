@@ -1,4 +1,4 @@
-import type { CanvasRenderingContext2D, ImageData565 } from "@geastack/core";
+import type { CanvasRenderingContext2D, ImageData } from "@geastack/core";
 import { FIELD_X, FIELD_Y, LARGE, PANEL_H, PANEL_W, PORTRAIT } from "./layout";
 import { PATTERNS } from "./patterns";
 
@@ -63,7 +63,7 @@ export class Painter {
     return PATTERNS.length - 1;
   }
 
-  paint(image: ImageData565, pattern: number, hintOpacity: number) {
+  paint(image: ImageData, pattern: number, hintOpacity: number) {
     this.ctx.beginBatch();
     this.ctx.putImageData(image, FIELD_X, FIELD_Y);
 

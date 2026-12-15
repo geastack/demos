@@ -14,7 +14,7 @@ const TAPS = 8;
 const ROWS_SIZE = 65536; // >= GRID_W * IMAGE_H
 
 // Bilinear 4x upscale of the tone grid, in integers, mapped through a
-// 256-entry RGB565 palette. Vertical first (one blended row per image row,
+// 256-entry RGBA palette. Vertical first (one blended row per image row,
 // gridW wide), then horizontal in one flat sweep over the image: pixel p
 // belongs to blended cell p / 4. The field is a torus, so the first and last
 // cell of a row blend with each other.
@@ -26,7 +26,7 @@ export class Upscaler {
   private readonly height = IMAGE_H;
   private readonly pitch = GRID_W + 2;
 
-  draw(tone: Uint8Array, palette: Uint16Array, pixels: Uint16Array) {
+  draw(tone: Uint8Array, palette: Uint32Array, pixels: Uint32Array) {
     this.blendRows(tone);
     this.expandRows(palette, pixels);
     this.wrapRowEnds(palette, pixels);
@@ -59,7 +59,7 @@ export class Upscaler {
   }
 
   // Cell p / 4 spans pixels p..p+3 and blends with the cells either side.
-  private expandRows(palette: Uint16Array, pixels: Uint16Array) {
+  private expandRows(palette: Uint32Array, pixels: Uint32Array) {
     const rows = this.rows;
     const lastQuad = ((this.width | 0) * (this.height | 0) - CELL_SIZE) | 0;
     const second = 1;
@@ -81,7 +81,7 @@ export class Upscaler {
 
   // The flat sweep blended each row's end with the neighbouring row; redo the
   // outer two pixels at both ends with the cell across the wrap.
-  private wrapRowEnds(palette: Uint16Array, pixels: Uint16Array) {
+  private wrapRowEnds(palette: Uint32Array, pixels: Uint32Array) {
     const rows = this.rows;
     const width = this.width | 0;
     const gridW = this.gridW | 0;

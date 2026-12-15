@@ -1,4 +1,4 @@
-import type { CanvasRenderingContext2D, GeaEmbeddedImage, ImageData565 } from "@geastack/core";
+import type { CanvasRenderingContext2D, GeaEmbeddedImage, ImageData } from "@geastack/core";
 
 // The one owner of the canvas context; every draw goes through these
 // methods. The frame is drawn straight into the display's back buffer (no
@@ -26,8 +26,8 @@ export class Painter {
     this.ctx.flush();
   }
 
-  createImage(width: number, height: number): ImageData565 {
-    return this.ctx.createImageData565(width, height);
+  createImage(width: number, height: number): ImageData {
+    return this.ctx.createImageData(width, height);
   }
 
   rect(x: number, y: number, width: number, height: number, color: string, alpha: number) {
@@ -53,8 +53,8 @@ export class Painter {
     this.ctx.drawImage(image, Math.round(x), Math.round(y));
   }
 
-  /** Copies part of an RGB565 image (opaque, no blending) to (x + sx, y + sy). */
-  put(image: ImageData565, x: number, y: number, sx: number, sy: number, width: number, height: number) {
+  /** Copies part of an RGBA image (opaque, no blending) to (x + sx, y + sy). */
+  put(image: ImageData, x: number, y: number, sx: number, sy: number, width: number, height: number) {
     this.ctx.putImageData(image, x, y, sx, sy, width, height);
   }
 
