@@ -1,4 +1,4 @@
-import type { CanvasRenderingContext2D, ImageData565 } from "@geastack/core";
+import type { CanvasRenderingContext2D } from "@geastack/core";
 import {
   CARDS,
   FONTS,
@@ -37,22 +37,11 @@ function easeOut(e: number): number {
 // Owns the frame the effects render into and puts it on the canvas, with
 // the caption cards, washes and progress bar drawn over it in one batch.
 //
-// Where the display allows it the frame IS the display buffer the next swap
-// shows (`acquire` names it each frame), so presenting copies nothing;
-// elsewhere it is one ImageData565 of our own.
-//
-// Every canvas call goes through the `ctx` field: generated code passes a
-// context parameter by value, and a copy's recorded commands are lost.
-// Style writes skip repeats: each one also copies the context.
 export class Presenter {
   pixels: Uint16Array;
   words: Uint32Array;
   private readonly ctx: CanvasRenderingContext2D;
-  private image: ImageData565;
-  private readonly panelImages: ImageData565[] = [];
-  private readonly panelWords: Uint32Array[] = [];
-  private own: ImageData565 | null = null;
-  private drawingOwn = false; // `image` is `own`, not a display buffer
+  private readonly upload: () => void;
   private readonly inkCentres = new Float64Array(FONTS.length);
   private font = "";
   private fill = "";
@@ -60,17 +49,27 @@ export class Presenter {
 
   constructor(ctx: CanvasRenderingContext2D) {
     this.ctx = ctx;
-    const buffers = ctx.panelBufferCount();
-    for (let i = 0; i < buffers; i++) {
-      const image = ctx.createPanelImageData565(i);
-      if (image.width !== WIDTH || image.height !== FRAME_ROWS) break;
-      this.panelImages.push(image);
-      this.panelWords.push(wordsOf(image.data16));
-    }
-    if (this.panelImages.length < buffers || buffers < 2) this.panelImages.length = 0;
-    this.drawingOwn = this.panelImages.length === 0;
-    this.image = this.drawingOwn ? this.ownImage() : this.panelImages[0];
-    this.pixels = this.image.data16;
+    this.pixels = new Uint16Array(WIDTH * FRAME_ROWS);
+    // The effect blends packed pairs internally. Only expose RGBA bytes to Canvas.
+    const image = ctx.createImageData(WIDTH, HEIGHT);
+    const data = image.data;
+    const pixels = this.pixels;
+    this.upload = () => {
+      for (let i = 0; i < WIDTH * HEIGHT; i++) {
+        const color = pixels[i];
+        const r = (color >> 11) & 31;
+        const g = (color >> 5) & 63;
+        const b = color & 31;
+        const red = (r << 3) | (r >> 2);
+        const green = (g << 2) | (g >> 4);
+        const blue = (b << 3) | (b >> 2);
+        data[i * 4] = red;
+        data[i * 4 + 1] = green;
+        data[i * 4 + 2] = blue;
+        data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(image, 0, 0);
+    };
     this.words = wordsOf(this.pixels);
     for (let f = 0; f < FONTS.length; f++) {
       this.setFont(FONTS[f]);
@@ -78,34 +77,11 @@ export class Presenter {
     }
   }
 
-  // Points `pixels` and `words` at the buffer this frame renders into; call
-  // before drawing a frame. That buffer holds an older frame, so every frame
-  // repaints every pixel.
-  acquire() {
-    const index = this.panelImages.length > 0 ? this.ctx.acquirePanelBuffer() : -1;
-    if (index >= 0 && index < this.panelImages.length) {
-      this.image = this.panelImages[index];
-      this.pixels = this.image.data16;
-      this.words = this.panelWords[index];
-      this.drawingOwn = false;
-    } else if (!this.drawingOwn) {
-      this.drawingOwn = true;
-      this.image = this.ownImage();
-      this.pixels = this.image.data16;
-      this.words = wordsOf(this.pixels);
-    }
-  }
-
-  private ownImage(): ImageData565 {
-    if (!this.own) this.own = this.ctx.createImageData565(WIDTH, FRAME_ROWS);
-    return this.own;
-  }
-
   // `card` -1 for none, shown `time` seconds, `remaining` seconds left;
   // `flash` and `fade` wash towards warm white and black, 0..1.
   present(card: number, time: number, remaining: number, flash: number, fade: number, progress: number) {
     this.ctx.beginBatch();
-    this.ctx.putImageData(this.image, 0, 0);
+    this.upload();
     if (card >= 0) this.caption(card, time, remaining);
     if (flash > 0) this.wash(FLASH, flash);
     if (fade > 0) this.wash(BLACK, fade);

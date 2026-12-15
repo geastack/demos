@@ -114,12 +114,12 @@ export class Painter {
     const words = this.words;
     const surface = SURFACE | (SURFACE << 16);
     if (!keepType) {
-      words.fill(native565Pair(surface), 0, SCREEN_WORDS);
+      words.fill(surface, 0, SCREEN_WORDS);
       return;
     }
 
-    words.fill(native565Pair(surface), 0, TYPE_TOP_WORD);
-    words.fill(native565Pair(surface), TYPE_BOTTOM_WORD, SCREEN_WORDS);
+    words.fill(surface, 0, TYPE_TOP_WORD);
+    words.fill(surface, TYPE_BOTTOM_WORD, SCREEN_WORDS);
   }
 
   // 0..1, a soft pulse with a brief glint at its peak.
@@ -199,8 +199,8 @@ export class Painter {
         spread = ((Math.imul(spread, 32 - white) + Math.imul(WHITE_SPREAD, white)) >>> 5) & SPREAD;
       }
       const shade = ((surface + Math.imul(spread, 9)) >>> 5) & SPREAD;
-      pixels[(top + x) & PIXEL_MASK] = native565(spread | (spread >>> 16));
-      pixels[(top + WIDTH + x) & PIXEL_MASK] = native565(shade | (shade >>> 16));
+      pixels[(top + x) & PIXEL_MASK] = (spread | (spread >>> 16)) & 65535;
+      pixels[(top + WIDTH + x) & PIXEL_MASK] = (shade | (shade >>> 16)) & 65535;
     }
   }
 }

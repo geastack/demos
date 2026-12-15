@@ -1,4 +1,4 @@
-import type { ImageData565 } from "@geastack/core";
+import type { ImageData } from "@geastack/core";
 import { DAY_COUNT } from "../data/weather";
 import { HIGH_RIGHT, ICON_X, LOW_RIGHT, NAME_X, PRECIP_X, px, ROW_H, ROWS_DY, TRACK_X } from "../layout";
 import { forecast } from "../stores/forecast";
@@ -16,7 +16,7 @@ const DOT_FILL = "rgb(248,252,248)";
 // window onto one week-wide gradient, with round ends); today's bar carries
 // a "now" dot. Rows rise in one after another.
 class WeekView {
-  private readonly gradients: ImageData565[] = [];
+  private readonly gradients: ImageData[] = [];
   private measured = -1;
   private titleWidth = 0;
   private readonly lowWidth = new Float32Array(DAY_COUNT);
@@ -26,7 +26,7 @@ class WeekView {
   load(p: Painter) {
     for (let i = 0; i < PALETTE_COUNT; i++) {
       const image = p.createImage(TRACK_W, BAR_H);
-      paintGradient(image.data16, i);
+      paintGradient(image.data, i);
       this.gradients.push(image);
     }
   }

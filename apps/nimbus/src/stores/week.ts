@@ -6,7 +6,7 @@ export { TRACK_W };
 export const BAR_H = px(6);
 
 // Week gradients, cold to hot along the track: per palette three
-// RGB565-snapped stops (left end, middle, right end).
+// colour stops (left end, middle, right end).
 export const PALETTE_COLD = 0;
 export const PALETTE_MILD = 1;
 export const PALETTE_WARM = 2;
@@ -26,21 +26,26 @@ function channel(stops: number[], palette: number, column: number): number {
   return Math.round(from + (to - from) * t);
 }
 
-/** Fills an RGB565 image TRACK_W x BAR_H with a palette's gradient. */
-export function paintGradient(pixels: Uint16Array, palette: number) {
+/** Fills an RGBA image TRACK_W x BAR_H with a palette's gradient. */
+export function paintGradient(pixels: Uint8ClampedArray, palette: number) {
   for (let x = 0; x < TRACK_W; x++) {
-    const r = channel(STOPS_R, palette, x) & 0xf8;
-    const g = channel(STOPS_G, palette, x) & 0xfc;
-    const b = channel(STOPS_B, palette, x) & 0xf8;
-    const pixel = native565((r << 8) | (g << 3) | (b >> 3));
-    for (let y = 0; y < BAR_H; y++) pixels[y * TRACK_W + x] = pixel;
+    const r = channel(STOPS_R, palette, x);
+    const g = channel(STOPS_G, palette, x);
+    const b = channel(STOPS_B, palette, x);
+    for (let y = 0; y < BAR_H; y++) {
+      const offset = (y * TRACK_W + x) * 4;
+      pixels[offset] = r;
+      pixels[offset + 1] = g;
+      pixels[offset + 2] = b;
+      pixels[offset + 3] = 255;
+    }
   }
 }
 
 function colorAt(palette: number, column: number): string {
-  const r = channel(STOPS_R, palette, column) & 0xf8;
-  const g = channel(STOPS_G, palette, column) & 0xfc;
-  const b = channel(STOPS_B, palette, column) & 0xf8;
+  const r = channel(STOPS_R, palette, column);
+  const g = channel(STOPS_G, palette, column);
+  const b = channel(STOPS_B, palette, column);
   return `rgb(${r},${g},${b})`;
 }
 

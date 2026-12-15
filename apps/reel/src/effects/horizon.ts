@@ -88,7 +88,7 @@ export class Horizon {
       const distance = (f < 0.5 ? f : 1 - f) / ((2 * depth) / dy);
       const across = clamp01(1.2 - distance) * fog;
       const line = (horizon + row) * width;
-      pixels.fill(native565(blend565(base, GRID, (across * 32) | 0)), line, line + width);
+      pixels.fill((blend565(base, GRID, (across * 32) | 0)), line, line + width);
 
       // Vertical lines converge on the vanishing point: their spacing grows
       // with the distance below the horizon. Positions in 16.16.
@@ -103,8 +103,8 @@ export class Horizon {
 
         const frac = (at >>> 11) & 31;
         const i = line + ix;
-        pixels[i] = native565(blend565(standard565(pixels[i]), GRID, ((32 - frac) * along) >> 13));
-        pixels[i + 1] = native565(blend565(standard565(pixels[i + 1]), GRID, (frac * along) >> 13));
+        pixels[i] = (blend565(pixels[i], GRID, ((32 - frac) * along) >> 13));
+        pixels[i + 1] = (blend565(pixels[i + 1], GRID, (frac * along) >> 13));
       }
     }
   }
@@ -165,7 +165,7 @@ export class Horizon {
       const r8 = Math.min(255, (r + threshold * 8) >> 8);
       const g8 = Math.min(255, (g + threshold * 4) >> 8);
       const b8 = Math.min(255, (b + threshold * 8) >> 8);
-      sky[line + x] = native565(((r8 & 0xf8) << 8) | ((g8 & 0xfc) << 3) | (b8 >> 3));
+      sky[line + x] = (((r8 & 0xf8) << 8) | ((g8 & 0xfc) << 3) | (b8 >> 3));
     }
   }
 }

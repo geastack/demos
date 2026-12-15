@@ -1,4 +1,4 @@
-import type { GeaCanvasElement, ImageData565 } from "@geastack/core";
+import type { GeaCanvasElement, ImageData } from "@geastack/core";
 import { CELL_SIZE, FIELD_X, FIELD_Y, IMAGE_H, IMAGE_W, PANEL_H, PANEL_W } from "./layout";
 import { Painter } from "./painter";
 import { buildPalette, PATTERNS } from "./patterns";
@@ -30,9 +30,9 @@ const HINT_OUT_MS = 360;
 class Bloom {
   private readonly reaction = new Reaction();
   private readonly upscaler = new Upscaler();
-  private readonly palette = new Uint16Array(256);
+  private readonly palette = new Uint32Array(256);
   private painter: Painter | null = null;
-  private image: ImageData565 | null = null;
+  private image: ImageData | null = null;
   private pattern = 0;
   private startMs = 0;
   private firstTouchMs = 0;
@@ -86,7 +86,7 @@ class Bloom {
     }
 
     const ctx = canvas.getContext("2d");
-    this.image = ctx.createImageData565(IMAGE_W, IMAGE_H);
+    this.image = ctx.createImageData(IMAGE_W, IMAGE_H);
     this.painter = new Painter(ctx);
     requestAnimationFrame(() => this.frame());
   }
@@ -100,7 +100,7 @@ class Bloom {
     this.attract(now);
     for (let i = 0; i < STEPS_PER_FRAME; i++) this.reaction.step();
     this.reaction.shade();
-    this.upscaler.draw(this.reaction.tone, this.palette, image.data16);
+    this.upscaler.draw(this.reaction.tone, this.palette, new Uint32Array(image.data.buffer));
     painter.paint(image, this.pattern, this.hintOpacity(now));
     requestAnimationFrame(() => this.frame());
   }

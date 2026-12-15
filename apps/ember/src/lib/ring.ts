@@ -1,4 +1,4 @@
-// Ember's heat arcs, rendered into an RGB565 image: a 270-degree track with
+// Ember's heat arcs, rendered into an RGBA image: a 270-degree track with
 // round caps, the filled sweep in an ember-to-amber gradient with a soft glow,
 // a cream tip dot, and a warm radial glow inside the ring whose strength can
 // change every frame (the oven "breathing").
@@ -7,7 +7,7 @@
 // built once (over a few frames, integer maths and lookup tables) and sorted
 // by angle, so any arc is one contiguous run. A frame repaints only the arc
 // between the old and the new tip:
-//   - well behind the tip, the settled fill is one stored RGB565 word;
+//   - well behind the tip, the settled fill is one stored RGBA word;
 //   - well past it, the bare track is another;
 //   - near the tip every layer is blended, with the round cap, its glow and
 //     the dot looked up by the squared distance to the tip.
@@ -30,7 +30,7 @@ const DOT_B = 232;
 const INNER_R = 248;
 const INNER_G = 96;
 const INNER_B = 32;
-const BG_565 = ((BG_R & 0xf8) << 8) | ((BG_G & 0xfc) << 3) | (BG_B >> 3);
+const BACKGROUND = rgba(BG_R, BG_G, BG_B);
 
 // The fill's gradient along the sweep: deep ember, ember, amber.
 const GRADIENT_MID = 0.55;
@@ -111,8 +111,8 @@ class Band {
   readonly red: Uint8Array;
   readonly green: Uint8Array;
   readonly blue: Uint8Array;
-  readonly lit: Uint16Array;
-  readonly bare: Uint16Array;
+  readonly lit: Uint32Array;
+  readonly bare: Uint32Array;
 
   constructor(count: number) {
     this.pos = new Uint16Array(count);
@@ -125,8 +125,8 @@ class Band {
     this.red = new Uint8Array(count);
     this.green = new Uint8Array(count);
     this.blue = new Uint8Array(count);
-    this.lit = new Uint16Array(count);
-    this.bare = new Uint16Array(count);
+    this.lit = new Uint32Array(count);
+    this.bare = new Uint32Array(count);
   }
 }
 
@@ -232,8 +232,8 @@ export class Ring {
   }
 
   // Paints the whole image: background, the band at `sweep`, the inner glow.
-  paintAll(pixels: Uint16Array, sweep: number, level: number) {
-    pixels.fill(native565(BG_565));
+  paintAll(pixels: Uint32Array, sweep: number, level: number) {
+    pixels.fill(BACKGROUND);
     this.drawnSweep = -1;
     this.draw(pixels, sweep);
     this.glow(pixels, level);
@@ -243,7 +243,7 @@ export class Ring {
 
   // Draws the ring filled to `sweep` degrees, repainting only the arc
   // between the previous tip and this one.
-  draw(pixels: Uint16Array, sweep: number) {
+  draw(pixels: Uint32Array, sweep: number) {
     const reach = this.tipReach;
     const fresh = this.drawnSweep < 0;
     const from = fresh ? BAND_MIN_DEG : Math.min(this.drawnSweep, sweep) - reach;
@@ -272,7 +272,7 @@ export class Ring {
   }
 
   // Repaints the inner glow at `level` (0..256) with an ordered dither.
-  glow(pixels: Uint16Array, level: number) {
+  glow(pixels: Uint32Array, level: number) {
     const out = pixels;
     const pos = this.innerPos;
     const weights = this.innerWeight;
@@ -282,10 +282,10 @@ export class Ring {
     for (let k = 0; k < count; k++) {
       const w = (weights[k] * strength) >> 8;
       const d = dither[k];
-      const r = (BG_R + (((INNER_R - BG_R) * w) >> 8) + (d >> 1)) >> 3;
-      const g = (BG_G + (((INNER_G - BG_G) * w) >> 8) + (d >> 2)) >> 2;
-      const b = (BG_B + (((INNER_B - BG_B) * w) >> 8) + (d >> 1)) >> 3;
-      out[pos[k] & 65535] = native565((Math.min(r, 31) << 11) | (Math.min(g, 63) << 5) | Math.min(b, 31));
+      const r = (BG_R + (((INNER_R - BG_R) * w) >> 8) + (d >> 1));
+      const g = (BG_G + (((INNER_G - BG_G) * w) >> 8) + (d >> 2));
+      const b = (BG_B + (((INNER_B - BG_B) * w) >> 8) + (d >> 1));
+      out[pos[k] & 65535] = rgba(r, g, b);
     }
     this.top = Math.max(0, Math.floor(this.center - this.innerRadius));
     this.bottom = Math.min(this.size - 1, Math.ceil(this.center + this.innerRadius));
@@ -302,16 +302,16 @@ export class Ring {
   }
 
   // Behind the tip the settled fill, past it the bare track: one word each.
-  private paintStored(pixels: Uint16Array, first: number, end: number, lit: boolean) {
+  private paintStored(pixels: Uint32Array, first: number, end: number, lit: boolean) {
     const out = pixels;
     const pos = this.band.pos;
     const words = lit ? this.band.lit : this.band.bare;
-    for (let k = first; k < end; k++) out[pos[k] & 65535] = native565(words[k]);
+    for (let k = first; k < end; k++) out[pos[k] & 65535] = words[k];
   }
 
   // Around the tip every layer is blended: track, glow, fill, dot. Past the
   // tip the stroke is its round cap, found by squared distance to the tip.
-  private paintTip(pixels: Uint16Array, first: number, end: number, sweep: number) {
+  private paintTip(pixels: Uint32Array, first: number, end: number, sweep: number) {
     const tipX = this.capX(sweep) & 4095;
     const tipY = this.capY(sweep) & 4095;
     const sweepCenti = Math.round(sweep * 100) | 0;
@@ -361,7 +361,7 @@ export class Ring {
       const b2 = b1 + (((fb - b1) * fillWeight) >> 8);
       const b = b2 + (((DOT_B - b2) * dotWeight) >> 8);
 
-      out[pos[k] & 65535] = native565(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
+      out[pos[k] & 65535] = rgba(r, g, b);
     }
   }
 
@@ -652,7 +652,7 @@ export class Ring {
         const r0 = BG_R + (((TRACK_R - BG_R) * tw) >> 8);
         const g0 = BG_G + (((TRACK_G - BG_G) * tw) >> 8);
         const b0 = BG_B + (((TRACK_B - BG_B) * tw) >> 8);
-        bare[k] = ((r0 & 0xf8) << 8) | ((g0 & 0xfc) << 3) | (b0 >> 3);
+        bare[k] = rgba(r0, g0, b0);
 
         const r1 = r0 + (((fr - r0) * gw) >> 8);
         const g1 = g0 + (((fg - g0) * gw) >> 8);
@@ -660,7 +660,7 @@ export class Ring {
         const r = r1 + (((fr - r1) * fw) >> 8);
         const g = g1 + (((fg - g1) * fw) >> 8);
         const b = b1 + (((fb - b1) * fw) >> 8);
-        lit[k] = ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
+        lit[k] = rgba(r, g, b);
       }
     }
     this.cursor = last;
@@ -678,4 +678,10 @@ export class Ring {
     this.radialInner = new Uint8Array(0);
     return true;
   }
+}
+
+
+// ImageData stores R, G, B and A in successive bytes.
+function rgba(r: number, g: number, b: number): number {
+  return Math.min(255, r) | (Math.min(255, g) << 8) | (Math.min(255, b) << 16) | (255 << 24);
 }

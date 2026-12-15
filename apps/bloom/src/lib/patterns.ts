@@ -18,8 +18,8 @@ function mix(from: number, to: number, shift: number, t: number): number {
   return a + Math.trunc(((b - a) * t) / SEGMENT);
 }
 
-/** Fills a 256-entry RGB565 palette with the pattern's gradient. */
-export function buildPalette(pattern: Pattern, palette: Uint16Array) {
+/** Fills a 256-entry RGBA palette with the pattern's gradient. */
+export function buildPalette(pattern: Pattern, palette: Uint32Array) {
   for (let i = 0; i < 256; i++) {
     const segment = Math.min(Math.floor(i / SEGMENT), 3);
     const t = i - segment * SEGMENT;
@@ -28,6 +28,6 @@ export function buildPalette(pattern: Pattern, palette: Uint16Array) {
     const r = mix(from, to, 16, t);
     const g = mix(from, to, 8, t);
     const b = mix(from, to, 0, t);
-    palette[i] = native565(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
+    palette[i] = (255 << 24) | (b << 16) | (g << 8) | r;
   }
 }
