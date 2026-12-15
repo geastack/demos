@@ -1,5 +1,5 @@
 import type { CanvasRenderingContext2D } from "@geastack/core";
-import type { Renderer } from "./render";
+import type { Fluid } from "./fluid";
 import {
   DOT_X,
   HINT_CENTRE_Y,
@@ -35,9 +35,7 @@ const HINT = "Touch with up to five fingers";
 // Blits the fluid and paints the chrome over it in one canvas batch: the
 // mode pill, the brand dot in the mode's accent, and the text.
 //
-// Every canvas call goes through the `ctx` field: generated code passes a
-// context parameter by value, and a copy's recorded commands are lost. Style
-// writes go through setters that skip repeats.
+// The renderer and chrome share the same canvas state. Style setters skip repeats.
 export class ChromePainter {
   private readonly ctx: CanvasRenderingContext2D;
   private font = "";
@@ -52,11 +50,11 @@ export class ChromePainter {
     this.measure();
   }
 
-  paint(renderer: Renderer, mode: number, accent: string, background: string, hintOpacity: number) {
+  paint(draw: (fluid: Fluid) => void, fluid: Fluid, mode: number, accent: string, background: string, hintOpacity: number) {
     this.ctx.beginBatch();
     this.setFill(background);
     this.ctx.fillRect(0, 0, PANEL_W, PANEL_H);
-    renderer.blit(this.ctx);
+    draw(fluid);
 
     this.capsule(PILL_LEFT, PILL_TOP, PILL_WIDTH, PILL_HEIGHT, PLATE);
     this.capsule(PILL_LEFT + INSET + SEGMENT * mode, PILL_TOP + INSET, SEGMENT, PILL_HEIGHT - 2 * INSET, CHIP);
