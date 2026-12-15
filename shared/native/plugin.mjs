@@ -9,6 +9,7 @@ import { inertPluginInstance } from "@geastack/compiler/plugin";
 
 export const SHARED_FUNCTIONS = {
   surfaceCreate: ["disco::surface::create", "surface.h"],
+  surfaceSetAsyncPresent: ["disco::surface::setAsyncPresent", "surface.h"],
   fxPlasma: ["disco::demoscene::plasma", "demoscene.h"],
   boardTemperature: ["disco::sensors::temperature", "sensors.h"],
   boardSupply: ["disco::sensors::supply", "sensors.h"],

@@ -36,6 +36,18 @@
         ],
         "display": {
           "present": "async"
+        },
+        "boards": {
+          "esp32-s3-touch-amoled-2.06": {
+            "display": {
+              "layerCache": true
+            }
+          },
+          "esp32-s3-m5stack-stopwatch": {
+            "display": {
+              "layerCache": true
+            }
+          }
         }
       },
       "stm32": true
