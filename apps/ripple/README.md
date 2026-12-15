@@ -103,8 +103,9 @@ not currently available in this repository.
   pressure projection (10 Gauss-Seidel sweeps, warm-started), then
   semi-Lagrangian advection of velocity and dye.
 - `src/lib/render.ts`: a hue-preserving tone map per dye cell (LUT, with a
-  threshold that sends faint dye to pure background) into RGB565, then a
-  bilinear upsample in 2x2 pixel blocks into an `ImageData565`.
+  threshold that sends faint dye to pure background) into RGBA ImageData.
+  The renderer uploads it to an offscreen canvas and scales it with drawImage.
+  On native targets the compiler can fuse opaque writes into native pixels.
 - `src/lib/motion.ts`: finger strokes and splashes, the boot bloom and the
   ghost fingers. `src/lib/modes.ts`: palettes and per-mode parameters.
 - `src/lib/ripple.ts`: finger tracking, pill taps, the frame loop, idle and

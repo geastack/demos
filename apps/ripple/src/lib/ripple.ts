@@ -28,22 +28,16 @@ const HINT_DELAY_MS = 900;
 const HINT_IN_MS = 600;
 const HINT_OUT_MS = 360;
 
-// The mode's accent for the brand dot: its first palette colour on RGB565 steps.
-function accentOf(mode: number): string {
-  const rgb = MODES[mode].palette[0];
-  const r = Math.round(rgb[0] * 31) * 8;
-  const g = Math.round(rgb[1] * 63) * 4;
-  const b = Math.round(rgb[2] * 31) * 8;
-  return `rgb(${r},${g},${b})`;
+function cssColor(rgb: number[]): string {
+  return `rgb(${Math.round(rgb[0] * 255)},${Math.round(rgb[1] * 255)},${Math.round(rgb[2] * 255)})`;
 }
 
-// The mode's background on RGB565 steps, for the margin around the field.
+function accentOf(mode: number): string {
+  return cssColor(MODES[mode].palette[0]);
+}
+
 function backgroundOf(mode: number): string {
-  const rgb = MODES[mode].background;
-  const r = Math.round(rgb[0] * 31) * 8;
-  const g = Math.round(rgb[1] * 63) * 4;
-  const b = Math.round(rgb[2] * 31) * 8;
-  return `rgb(${r},${g},${b})`;
+  return cssColor(MODES[mode].background);
 }
 
 // Drives the fluid: finger tracking, the mode pill, one step and one canvas
@@ -132,14 +126,12 @@ class Ripple {
     }
 
     const ctx = canvas.getContext("2d");
-    this.renderer.allocate(ctx);
+    const draw = this.renderer.createFrame(ctx);
     const painter = new ChromePainter(ctx);
     const frame = (timeMs: number) => {
       const now = Date.now();
       this.motion.frame(timeMs, this.idle(now));
-      this.renderer.tone(this.motion.fluid);
-      this.renderer.draw();
-      painter.paint(this.renderer, this.mode, this.accent, this.background, this.hintOpacity(now));
+      painter.paint(draw, this.motion.fluid, this.mode, this.accent, this.background, this.hintOpacity(now));
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
