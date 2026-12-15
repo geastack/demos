@@ -43,6 +43,15 @@ class Renderer {
     requestAnimationFrame(() => this.frame());
   }
 
+  private version = -1;
+  private clock = "";
+  private temp = 0;
+  private offset = 0;
+  private pressed = -1;
+  private demo = false;
+  private dusk = -1;
+  private bar = -1;
+
   private frame() {
     const p = this.painter;
     if (!p) return;
@@ -53,6 +62,34 @@ class Renderer {
     const theme = this.themes[forecast.dark ? 1 : 0];
     const app = !shell.booting;
     const rise = app ? this.rise(now) : 0;
+    if (app && now - shell.bootedAt > 1000 && shell.shownPanel === NONE && sky.sparse(now)) {
+      const temp = forecast.shownTemp(now);
+      const dusk = sky.duskByte();
+      const bar = shell.demo ? nowView.progressWidth(now) : -1;
+      p.begin(
+        this.version !== forecast.version ||
+          this.temp !== temp ||
+          this.clock !== forecast.clock ||
+          this.offset !== strip.offset ||
+          this.pressed !== shell.pressed ||
+          this.demo !== shell.demo ||
+          this.dusk !== dusk,
+      );
+      sky.damage(p);
+      if (this.bar !== bar) nowView.damageProgress(p);
+      this.version = forecast.version;
+      this.temp = temp;
+      this.clock = forecast.clock;
+      this.offset = strip.offset;
+      this.pressed = shell.pressed;
+      this.demo = shell.demo;
+      this.dusk = dusk;
+      this.bar = bar;
+      if (!p.finish()) {
+        requestAnimationFrame(() => this.frame());
+        return;
+      }
+    } else p.fullFrame(app && shell.shownPanel === NONE);
     sky.paintBackdrop(p, now);
     if (app) nowView.paintGlass(p, theme, now, rise);
     sky.paintLayers(p, now);

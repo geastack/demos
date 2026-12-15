@@ -16,3 +16,6 @@ declare function boardSupply(): number;
 
 /** A true random number in [0, 1) from the hardware generator. */
 declare function boardRandom(): number;
+
+/** Enable overlapping uploads only for frames redrawn in full. */
+declare function surfaceSetAsyncPresent(on: boolean): void;

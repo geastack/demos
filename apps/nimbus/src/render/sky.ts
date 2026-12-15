@@ -196,6 +196,27 @@ class Sky {
     }
   }
 
+  // Scattered particles touch most rows. Draw these scenes in a single pass.
+  sparse(now: number): boolean {
+    return (
+      this.fadeProgress(now) >= 1 &&
+      this.levels[STARS] < 0.02 &&
+      this.levels[RAIN_LAYER] < 0.01 &&
+      this.levels[SNOW_LAYER] < 0.01
+    );
+  }
+
+  /** Select the affected area without advancing any simulation state. */
+  damage(p: Painter) {
+    this.scenes[this.to].decode();
+    this.paintOrbs(p);
+    this.paintClouds(p);
+  }
+
+  duskByte(): number {
+    return Math.round(this.levels[DUSK] * 0.4 * 255);
+  }
+
   /**
    * The illustration (cross-fading to the next one) and the dusk tint. Drawn
    * first, and followed directly by the screen's other full-colour glass, so
@@ -302,26 +323,26 @@ class Sky {
     const moon = this.levels[MOON];
     if (moon > 0.02) {
       const breathe = 2 * SINE[Math.floor(t * 20) & 255];
-      p.circle(ORB_X, ORB_Y, 58 + breathe, MOON_HALO, moon * 0.05);
-      p.circle(ORB_X, ORB_Y, 42 + breathe, MOON_HALO, moon * 0.07);
-      p.circle(ORB_X, ORB_Y, 31, MOON_HALO, moon * 0.09);
+      p.circle(ORB_X, ORB_Y, 58 + breathe, MOON_HALO, moon * 0.05, 1);
+      p.circle(ORB_X, ORB_Y, 42 + breathe, MOON_HALO, moon * 0.07, 1);
+      p.circle(ORB_X, ORB_Y, 31, MOON_HALO, moon * 0.09, 1);
     }
 
     const sun = this.levels[SUN];
     if (sun > 0.02) {
       const breathe = 3 * SINE[Math.floor(t * 24) & 255];
-      p.circle(ORB_X, ORB_Y, 64 + breathe, SUN_HALO, sun * 0.1);
-      p.circle(ORB_X, ORB_Y, 44 + breathe, SUN_HALO, sun * 0.14);
-      p.circle(ORB_X, ORB_Y, 28 + breathe * 0.5, SUN_HALO, sun * 0.22);
-      p.circle(ORB_X, ORB_Y, 15, SUN_CORE, sun);
+      p.circle(ORB_X, ORB_Y, 64 + breathe, SUN_HALO, sun * 0.1, 2);
+      p.circle(ORB_X, ORB_Y, 44 + breathe, SUN_HALO, sun * 0.14, 2);
+      p.circle(ORB_X, ORB_Y, 28 + breathe * 0.5, SUN_HALO, sun * 0.22, 2);
+      p.circle(ORB_X, ORB_Y, 15, SUN_CORE, sun, 3);
     }
 
     const glow = this.levels[GLOW];
     if (glow > 0.02) {
       const breathe = 4 * SINE[Math.floor(t * 18) & 255];
-      p.circle(GLOW_X, GLOW_Y, 96 + breathe, GLOW_COLOR, glow * 0.08);
-      p.circle(GLOW_X, GLOW_Y, 64 + breathe, GLOW_COLOR, glow * 0.1);
-      p.circle(GLOW_X, GLOW_Y, 38 + breathe * 0.5, GLOW_COLOR, glow * 0.14);
+      p.circle(GLOW_X, GLOW_Y, 96 + breathe, GLOW_COLOR, glow * 0.08, 4);
+      p.circle(GLOW_X, GLOW_Y, 64 + breathe, GLOW_COLOR, glow * 0.1, 4);
+      p.circle(GLOW_X, GLOW_Y, 38 + breathe * 0.5, GLOW_COLOR, glow * 0.14, 4);
     }
   }
 
@@ -333,7 +354,13 @@ class Sky {
 
       for (let i = 0; i < CLOUD_COUNT; i++) {
         const sprite = this.clouds[tint * SHAPE_COUNT + this.cloudShape[i]];
-        p.image(sprite, this.cloudX[i], this.cloudY[i], level * this.cloudLevel[i] * 0.9);
+        p.image(
+          sprite,
+          this.cloudX[i],
+          this.cloudY[i],
+          level * this.cloudLevel[i] * 0.9,
+          10 + tint * SHAPE_COUNT + this.cloudShape[i],
+        );
       }
     }
   }
@@ -345,18 +372,26 @@ class Sky {
 
     const count = Math.round(RAIN_COUNT * rain);
     const far = rain * 0.3;
-    for (let i = 0; i < count; i += 2) {
-      const half = this.rainLength[i] * 0.5;
-      p.rect(this.rainX[i], this.rainY[i], 1, half, FAR_RAIN, far);
-      p.rect(this.rainX[i] - 1, this.rainY[i] + half, 1, half, FAR_RAIN, far);
+    if (far >= 0.01) {
+      const ctx = p.rectangles(FAR_RAIN, far);
+      for (let i = 0; i < count; i += 2) {
+        const half = this.rainLength[i] * 0.5;
+        const x = this.rainX[i];
+        const y = this.rainY[i];
+        ctx.fillRect(x, y, 1, half);
+        ctx.fillRect(x - 1, y + half, 1, half);
+      }
     }
 
     const near = rain * 0.5;
+    const ctx = p.rectangles(NEAR_RAIN, near);
     for (let i = 1; i < count; i += 2) {
       const third = this.rainLength[i] * 0.34;
-      p.rect(this.rainX[i] + 1, this.rainY[i], 1, third, NEAR_RAIN, near);
-      p.rect(this.rainX[i], this.rainY[i] + third, 1, third, NEAR_RAIN, near);
-      p.rect(this.rainX[i] - 1, this.rainY[i] + third * 2, 1, third, NEAR_RAIN, near);
+      const x = this.rainX[i];
+      const y = this.rainY[i];
+      ctx.fillRect(x + 1, y, 1, third);
+      ctx.fillRect(x, y + third, 1, third);
+      ctx.fillRect(x - 1, y + third * 2, 1, third);
     }
   }
 

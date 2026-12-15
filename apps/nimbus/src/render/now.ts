@@ -104,7 +104,7 @@ class NowView {
 
     p.text(forecast.details, MARGIN, DETAILS_Y + textY, BODY_FONT, theme.ink, textAlpha);
     this.paintChips(p, theme, now, shown);
-    this.paintStrip(p, theme, now, shown);
+    if (p.intersects(this.stripTop(now) - 6, STRIP_H + STRIP_PAD + 12)) this.paintStrip(p, theme, now, shown);
   }
 
   private enter(now: number, delay: number): number {
@@ -143,11 +143,19 @@ class NowView {
     if (!shell.demo) return;
 
     // Under the demo button: fills toward the next demo step.
-    const fill = ((now - shell.demoAt) % DEMO_STEP_MS) / DEMO_STEP_MS;
+
     const left = BUTTON_X[2] - DEMO_BAR_W * 0.5;
     const barY = BUTTON_Y + px(22);
     p.rect(left, barY, DEMO_BAR_W, px(3), theme.mute, theme.muteAlpha);
-    p.rect(left, barY, Math.round(DEMO_BAR_W * fill), px(3), theme.ink, 1);
+    p.rect(left, barY, this.progressWidth(now), px(3), theme.ink, 1);
+  }
+
+  progressWidth(now: number): number {
+    return Math.round(DEMO_BAR_W * (((now - shell.demoAt) % DEMO_STEP_MS) / DEMO_STEP_MS));
+  }
+
+  damageProgress(p: Painter) {
+    p.cover(BUTTON_X[2] - Math.ceil(DEMO_BAR_W / 2) - 1, BUTTON_Y + px(22) - 1, DEMO_BAR_W + 2, px(3) + 2);
   }
 
   private paintChips(p: Painter, theme: Theme, now: number, shown: number) {
