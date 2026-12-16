@@ -1,6 +1,20 @@
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
 #include "voxel.h"
 
 #include "chrome.h"
+
+#if defined(ESP_PLATFORM) || defined(PICO_RP2350)
+#include <atomic>
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#define TERRA_SUBMIT gea_render_parallel_rows_submit
+#else
+#define TERRA_SUBMIT gea_render_parallel_submit
+#endif
+extern "C" bool TERRA_SUBMIT(void (*fn)(void *, int, int), void *, int, int) __attribute__((weak));
+extern "C" void gea_render_parallel_wait() __attribute__((weak));
+#endif
 
 #ifdef __APPLE__
 #include <TargetConditionals.h>
@@ -19,6 +33,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 // Hot scratch buffers go in DTCM on the STM32 board: 0-wait, and outside the
 // 16 KB D-cache, so they never evict map lines. (STM32-only: the ESP32 chips
@@ -27,7 +42,12 @@
 // build keeps its 480 x 272 strip so its DTCM budget is unchanged; everything
 // Apple hosts support a 4K display; other hosts take up to 800 x 512.
 // The width only sizes the column-angle table.
-#if defined(__arm__)
+#if defined(PICO_RP2350)
+// The RP2350 uses SRAM for the strip and can have a tall portrait panel.
+#define TERRA_TCM
+#define TERRA_MAX_WIDTH GEA_EMBEDDED_DISPLAY_WIDTH
+#define TERRA_MAX_HEIGHT GEA_EMBEDDED_DISPLAY_HEIGHT
+#elif defined(__arm__)
 #define TERRA_TCM __attribute__((section(".dtcm")))
 #define TERRA_MAX_WIDTH 480
 #define TERRA_MAX_HEIGHT 272
@@ -39,6 +59,10 @@
 #define TERRA_TCM
 #define TERRA_MAX_WIDTH 800
 #define TERRA_MAX_HEIGHT 512
+#endif
+
+#if defined(__GNUC__) && !defined(__clang__) && (defined(CONFIG_IDF_TARGET_ESP32S3) || defined(PICO_RP2350))
+#pragma GCC optimize("O3")
 #endif
 
 namespace terra {
@@ -83,6 +107,14 @@ constexpr int kMaxHeight = TERRA_MAX_HEIGHT;
 // each flushed row costs a TLB miss, and wider strips write more per miss.
 #if defined(__APPLE__)
 constexpr int kStripRays = 64;
+#elif defined(PICO_RP2350) || defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S31)
+// The display's SRAM window already holds a complete set of columns.
+// Smaller scratch strips leave space for deeper DMA queues.
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+constexpr int kStripRays = 2;
+#else
+constexpr int kStripRays = 4;
+#endif
 #else
 constexpr int kStripRays = 16;
 #endif
@@ -113,13 +145,15 @@ constexpr float kGridSplit[kMipLevels - 1] = {32.0f, 64.0f, 128.0f};
 constexpr int kDepthTable = static_cast<int>(kDrawDistance) + 2;
 
 struct Steps {
-	Step at[kMaxSteps];
+	Step at[kSmoothDistance > 0.f ? kMaxSteps : 1];
 	int smoothEnd;             // steps [0, smoothEnd) interpolate heights
 	int levelEnd[kMipLevels];  // then steps up to levelEnd[L] sample mip L
 	// The grid walk's view of the same frame: draw distance, focal length, and
 	// fog / water weights by whole texel of depth.
 	float far;
 	float focal;
+	float projection[256];
+	float clearSquared;
 	std::uint8_t fogAt[kDepthTable];
 	std::uint8_t waterAt[kDepthTable];
 };
@@ -149,7 +183,7 @@ struct Sun {
 	const std::uint8_t *glow;  // the glow levels for this frame's sun size
 };
 
-inline Pixel toPixel(std::uint16_t rgb565) { return toNative(fromRgb565(rgb565)); }
+inline __attribute__((always_inline)) Pixel toPixel(std::uint16_t rgb565) { return toNative(fromRgb565(rgb565)); }
 
 inline float wrapAngle(float a)
 {
@@ -186,7 +220,12 @@ const float *columnAngles(int width, float focal)
 	static int builtFor = 0;
 	if (builtFor == width) return angles;
 
-	for (int x = 0; x < width; ++x) angles[x] = std::atan((static_cast<float>(x) + 0.5f - 0.5f * width) / focal);
+	for (int x = 0; x < width; x += kColumnStep) {
+		const float offset = static_cast<float>(x) + 0.5f - 0.5f * width;
+		angles[x] = std::atan(offset / focal);
+		// In paired mode each ray also has room for its view-plane coordinate.
+		if constexpr (kColumnStep == 2) angles[x + 1] = (offset + 0.5f) / focal;
+	}
 	builtFor = width;
 	return angles;
 }
@@ -195,9 +234,12 @@ void buildSteps(Steps &steps, float focal, float visibility)
 {
 	const float far = kDrawDistance * (visibility > 0.02f ? visibility : 0.02f);
 	const float fogFrom = far * kFogStart;
+	if (steps.far == far && steps.focal == focal) return;
 	for (int &end : steps.levelEnd) end = 0;
 	steps.smoothEnd = 0;
 	steps.far = far;
+	const float clear = std::max(0.f, fogFrom - 0.7072f * (1 << (kMipLevels - 1)));
+	steps.clearSquared = clear * clear;
 	steps.focal = focal;
 	for (int z = 0; z < kDepthTable; ++z) {
 		const float fog = clamp01((static_cast<float>(z) - fogFrom) / (far - fogFrom));
@@ -206,6 +248,7 @@ void buildSteps(Steps &steps, float focal, float visibility)
 		steps.waterAt[z] = static_cast<std::uint8_t>(32.0f * (0.25f + 0.65f * fresnel) + 0.5f);
 	}
 
+	if constexpr (kSmoothDistance == 0.f) return;
 	int count = 0;
 	for (float z = kNearStep; z < far && count < kMaxSteps; ++count) {
 		const float dz = z * kStepGrowth > kNearStep ? z * kStepGrowth : kNearStep;
@@ -286,14 +329,63 @@ inline float bilinearHeight(const Texel *map, float x, float y, Texel *nearest)
 // view depth z, and a cell entered at z projects with scale focal / z.
 namespace {
 
+// A stream runs down a pair of adjacent pixels in the DMA slot. A
+// framebuffer renderer instead writes into a contiguous scratch column.
+struct OutputColumn {
+	Pixel *data;
+	int pitch;
+	using Pair [[gnu::may_alias]] = std::uint32_t;
+
+	void paint(int y, int count, Pixel colour) const
+	{
+		if (!pitch) return fillSpan(data + y, count, colour);
+		Pair *p = reinterpret_cast<Pair *>(data) + y * pitch;
+		const Pair pair = colour * 0x10001u;
+		for (int i = 0; i < count; ++i) p[i * pitch] = pair;
+	}
+
+	void gradient(int y, int count, const std::uint16_t *src) const
+	{
+		if (pitch) {
+			Pair *p = reinterpret_cast<Pair *>(data) + y * pitch;
+#pragma GCC unroll 4
+			for (int i = 0; i < count; ++i) p[i * pitch] = src[i] * 0x10001u;
+		} else if constexpr (sizeof(Pixel) == 2) {
+			std::memcpy(data + y, src, count * sizeof(Pixel));
+		} else {
+			for (int i = 0; i < count; ++i) data[y + i] = toNative(src[i]);
+		}
+	}
+};
+
+inline int farCorner(float d2, float halfDiagonal)
+{
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+	if (d2 > 0.f) {
+		// The reciprocal-square-root estimate gives a candidate bin.
+		// Check both limits against the squared distance, falling back
+		// at the rounding boundary or if the estimate missed.
+		float r;
+		asm("rsqrt0.s %0, %1" : "=f"(r) : "f"(d2));
+		r *= 1.5f - 0.5f * d2 * r * r;
+		const int i = static_cast<int>(d2 * r + halfDiagonal);
+		const float lo = i - halfDiagonal + 0.001f;
+		const float hi = i - halfDiagonal + 0.999f;
+		if (d2 > lo * lo && d2 < hi * hi) return i;
+	}
+#endif
+	return static_cast<int>(std::sqrt(d2) + halfDiagonal);
+}
+
 struct CellWalk {
 	const World &world;
 	const Steps &steps;
 	const ColumnRay &ray;
-	Pixel *column;
+	OutputColumn column;
 	int bottom;
-	float adx;
-	float ady;
+	float cutoff;
+	float invX;
+	float invY;
 	int stepX;
 	int stepY;
 
@@ -311,95 +403,143 @@ struct CellWalk {
 	{
 		// The higher of the two projections: the top face's far edge for ground
 		// below the eye, the front face for ground above it.
-		const float rise = (ray.altitude - static_cast<float>(texelHeight(texel))) * steps.focal;
-		const int y = static_cast<int>(rise / (rise > 0.0f ? exit : entry) + ray.horizon);
+		const float rise = steps.projection[texelHeight(texel)];
+		const float depthZ = rise > 0.0f ? exit : entry;
+		// Avoid a division on fully occluded cells. Let the original
+		// projection settle ties and values within 1/256 of a pixel.
+		if (rise > cutoff * depthZ) return false;
+		const int y = static_cast<int>(rise / depthZ + ray.horizon);
 		if (y >= bottom) return false;
-		const int distance = static_cast<int>(std::sqrt(distanceSquared) + 0.7072f * cell);
-		const int depth = distance < kDepthTable - 1 ? distance : kDepthTable - 1;
 		std::uint16_t colour = texelColour(texel);
-		if (texel & kWaterFlag) colour = blend565(colour, world.waterSky, steps.waterAt[depth]);
-		colour = blend565(colour, ray.fog, steps.fogAt[depth]);
+		if ((texel & kWaterFlag) || distanceSquared >= steps.clearSquared) {
+			const int distance = farCorner(distanceSquared, 0.7072f * cell);
+			const int depth = distance < kDepthTable - 1 ? distance : kDepthTable - 1;
+			if (texel & kWaterFlag) colour = blend565(colour, world.waterSky, steps.waterAt[depth]);
+			colour = blend565(colour, ray.fog, steps.fogAt[depth]);
+		}
 		const int top = y > 0 ? y : 0;
-		fillSpan(column + top, bottom - top, toPixel(colour));
+		column.paint(top, bottom - top, toPixel(colour));
 		bottom = top;
+		cutoff = bottom + 0.00390625f - ray.horizon;
 		return bottom == 0;
 	}
 
-	// Walks the mip `level` cells the ray crosses between depths z0 and z1,
-	// within cells [loX, loX + span) x [loY, loY + span) of that level.
-	bool walk(int level, float z0, float z1, int loX, int loY, int span)
+	// Start at full detail. Along a ray the distance to the centre of
+	// each successive parent cell is nondecreasing. Once outside a split
+	// radius we can therefore stay at the coarser scale. Keep the same
+	// ray parameter at the transition so no face is skipped or drawn twice.
+	void walk()
 	{
-		const float cell = static_cast<float>(1 << level);
-		const float px = ray.x + ray.dx * z0;
-		const float py = ray.y + ray.dy * z0;
-		int cx = static_cast<int>(std::floor(px / cell));
-		int cy = static_cast<int>(std::floor(py / cell));
-		// The entry point lies on the parent's boundary: rounding may land it in
-		// the neighbour, so keep it inside the parent.
-		cx = cx < loX ? loX : (cx >= loX + span ? loX + span - 1 : cx);
-		cy = cy < loY ? loY : (cy >= loY + span ? loY + span - 1 : cy);
-		const float deltaX = adx > 1e-6f ? cell / adx : 1e30f;
-		const float deltaY = ady > 1e-6f ? cell / ady : 1e30f;
-		float nextX = adx > 1e-6f ? z0 + ((stepX > 0 ? (cx + 1) * cell - px : px - cx * cell) / adx) : 1e30f;
-		float nextY = ady > 1e-6f ? z0 + ((stepY > 0 ? (cy + 1) * cell - py : py - cy * cell) / ady) : 1e30f;
-		if (nextX < z0) nextX = z0;
-		if (nextY < z0) nextY = z0;
-
-		const Texel *map = world.mips[level].get();
-		const int bits = kMapBits - level;
-		const int mask = (1 << bits) - 1;
-		const float split = level > 0 ? kGridSplit[level - 1] : 0.0f;
-		const float splitSquared = split * split;
-
-		float z = z0;
-		while (z < z1) {
-			const float boundary = nextX < nextY ? nextX : nextY;
-			const float exit = boundary < z1 ? boundary : z1;
-			if (exit > z) {
-				const float ox = (static_cast<float>(cx) + 0.5f) * cell - ray.x;
-				const float oy = (static_cast<float>(cy) + 0.5f) * cell - ray.y;
-				const float distanceSquared = ox * ox + oy * oy;
-				if (distanceSquared < splitSquared) {
-					if (walk(level - 1, z, exit, cx * 2, cy * 2, 2)) return true;
-				} else if (draw(map[((cy & mask) << bits) | (cx & mask)], z, exit, distanceSquared, cell)) {
-					return true;
+		constexpr int unit = 1 << 20;
+		constexpr int beyond = 768 * unit;
+		int z = unit;
+		const int far = static_cast<int>(steps.far * unit);
+		int cx = static_cast<int>(ray.x + ray.dx * kNearStep);
+		int cy = static_cast<int>(ray.y + ray.dy * kNearStep);
+		const auto fixed = [](float depth) { return static_cast<int>(std::min(depth, 768.f) * unit); };
+		int deltaX = invX ? fixed(invX) : beyond;
+		int deltaY = invY ? fixed(invY) : beyond;
+		int nextX = invX ? std::max(z, fixed(std::fabs((cx + (stepX > 0)) - ray.x) * invX)) : beyond;
+		int nextY = invY ? std::max(z, fixed(std::fabs((cy + (stepY > 0)) - ray.y) * invY)) : beyond;
+		// The first 24 view-depth units are always inside the finest
+		// split (24 / cos(35 degrees) + sqrt(2) < 32). Skip an 8x8
+		// block only if even its highest point stays below the screen at
+		// the exit. Advance the same grid crossings to retain exact depths.
+		constexpr int blocks = kMapSize >> 3;
+		const Texel *peaks = world.mips[3].get();
+		const int limit = std::min(24 * unit, far);
+		while (z < limit && cutoff > 0) {
+			const int peak = (peaks[((cy >> 3) & (blocks - 1)) * blocks + ((cx >> 3) & (blocks - 1))] >> 25) * 2 + 1;
+			const float endX = static_cast<float>(nextX) + (stepX > 0 ? 7 - (cx & 7) : cx & 7) * float(deltaX);
+			const float endY = static_cast<float>(nextY) + (stepY > 0 ? 7 - (cy & 7) : cy & 7) * float(deltaY);
+			const float end = std::min(float(limit), std::min(endX, endY));
+			if (steps.projection[peak] <= cutoff * (end / unit + 0.001f)) break;
+			const int bx = cx >> 3, by = cy >> 3;
+			do {
+				if (std::min(nextX, nextY) >= limit) break;
+				if (nextX < nextY) {
+					z = nextX;
+					nextX += deltaX;
+					cx += stepX;
+				} else {
+					z = nextY;
+					nextY += deltaY;
+					cy += stepY;
 				}
-			}
-			if (boundary >= z1) break;
-			if (nextX < nextY) {
-				nextX += deltaX;
-				cx += stepX;
-				if (cx < loX || cx >= loX + span) break;
-			} else {
-				nextY += deltaY;
-				cy += stepY;
-				if (cy < loY || cy >= loY + span) break;
-			}
-			z = boundary;
+			} while ((cx >> 3) == bx && (cy >> 3) == by);
+			if (end >= limit || ((cx >> 3) == bx && (cy >> 3) == by)) break;
 		}
-		return false;
+		for (int level = 0; level < kMipLevels; ++level) {
+			const int bits = kMapBits - level;
+			const int mask = (1 << bits) - 1;
+			const Texel *map = world.mips[level].get();
+			const float cell = static_cast<float>(1 << level);
+			const float split = level + 1 < kMipLevels ? kGridSplit[level] : std::numeric_limits<float>::infinity();
+			// A child's centre is sqrt(0.5) cells from its parent's.
+			const float inner = split - 0.708f * cell;
+			const float innerSquared = inner * inner;
+			const float splitSquared = split * split;
+			float ox = (cx + 0.5f) * cell - ray.x;
+			float oy = (cy + 0.5f) * cell - ray.y;
+			const float dx = stepX * cell, dy = stepY * cell;
+			while (z < far) {
+				const float d2 = ox * ox + oy * oy;
+				if (d2 >= innerSquared) {
+					const float px = ((cx | 1) * cell) - ray.x;
+					const float py = ((cy | 1) * cell) - ray.y;
+					if (px * px + py * py >= splitSquared) break;
+				}
+				const int boundary = nextX < nextY ? nextX : nextY;
+				const int exit = boundary < far ? boundary : far;
+				const int index = ((cy & mask) << bits) | (cx & mask);
+				if (exit > z && draw(map[index], float(z) / unit, float(exit) / unit, d2, cell)) return;
+				if (exit >= far) return;
+				if (nextX < nextY) {
+					nextX += deltaX;
+					cx += stepX;
+					ox += dx;
+				} else {
+					nextY += deltaY;
+					cy += stepY;
+					oy += dy;
+				}
+				z = boundary;
+			}
+			// Skip a boundary if it is internal to the new parent.
+			if ((cx & 1) == (stepX < 0)) nextX += deltaX;
+			if ((cy & 1) == (stepY < 0)) nextY += deltaY;
+			cx >>= 1;
+			cy >>= 1;
+			deltaX = std::min(deltaX * 2, beyond);
+			nextX = std::min(nextX, beyond);
+			deltaY = std::min(deltaY * 2, beyond);
+			nextY = std::min(nextY, beyond);
+		}
 	}
 };
 
 }  // namespace
 
-int walkColumn(const World &world, const Steps &steps, const ColumnRay &ray, Pixel *column, int bottom)
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+__attribute__((section(".iram1.terra_walk"), noinline))
+#endif
+int walkColumn(const World &world, const Steps &steps, const ColumnRay &ray, OutputColumn column, int bottom)
 {
-	CellWalk walk{world, steps, ray, column, bottom, std::fabs(ray.dx), std::fabs(ray.dy),
+	CellWalk walk{world, steps, ray, column, bottom, bottom + 0.00390625f - ray.horizon, std::fabs(ray.dx) > 1e-6f ? 1.f / std::fabs(ray.dx) : 0.f,
+	              std::fabs(ray.dy) > 1e-6f ? 1.f / std::fabs(ray.dy) : 0.f,
 	              ray.dx < 0 ? -1 : 1, ray.dy < 0 ? -1 : 1};
-	constexpr int kWide = 1 << 30;  // the top level is unbounded (the map wraps)
-	walk.walk(kMipLevels - 1, kNearStep, steps.far, -kWide / 2, -kWide / 2, kWide);
+	walk.walk();
 	return walk.bottom;
 }
 
 // Front-to-back march of one ray into a strip column; returns the top row
 // the terrain reached. Returns early once the column is full.
-int marchColumn(const World &world, const Steps &steps, const ColumnRay &ray, Pixel *column, int bottom)
+int marchColumn(const World &world, const Steps &steps, const ColumnRay &ray, OutputColumn column, int bottom)
 {
 	int i = 0;
 	const auto draw = [&](int y, Texel texel, const Step &step) {
 		const int top = y > 0 ? y : 0;
-		fillSpan(column + top, bottom - top, toPixel(shade(texel, step, ray.fog, world.waterSky)));
+		column.paint(top, bottom - top, toPixel(shade(texel, step, ray.fog, world.waterSky)));
 		bottom = top;
 	};
 
@@ -438,7 +578,7 @@ int marchColumn(const World &world, const Steps &steps, const ColumnRay &ray, Pi
 
 // Sky above the terrain: the column's gradient, ordered-dithered (`ray`
 // picks the horizontal phase), with the sun's glow where the sky shows.
-void fillSky(const World &world, Pixel *column, int ray, int x, int rows, int horizonRow, int bucket, const Sun &sun)
+void fillSky(const World &world, OutputColumn column, int ray, int x, int rows, int horizonRow, int bucket, const Sun &sun)
 {
 	const int dx = x + kColumnStep / 2 - sun.x;
 	const int dx2 = dx * dx;
@@ -454,24 +594,33 @@ void fillSky(const World &world, Pixel *column, int ray, int x, int rows, int ho
 		litBottom = std::clamp(sun.y + reach + 1, litTop, rows);
 	}
 
-	// Unlit rows. Above the last gradient row the sky is one dithered colour
-	// pair, so those rows skip the row lookup and the conversion.
+	// Both ramps run from the top of the screen towards the horizon.
+	static_assert(kHazeRows % 2 == 0 && kUpperSkyRows % 2 == 0);
+	const int phase = skyDither(ray, horizonRow);
+	const auto *upper = world.upperSky[phase];
+	const auto *haze = world.hazeSky[bucket][phase];
+	const int hazeStart = horizonRow + 1 - kHazeRows;
+	const int upperStart = hazeStart - kUpperSkyRows;
 	const auto plain = [&](int y, int end) {
-		const int flatEnd = std::min(end, horizonRow - (kHazeRows + kUpperSkyRows - 1) + 1);
-		if (y < flatEnd) {
-			const std::uint16_t *top = world.upperSky[kUpperSkyRows - 1];
-			const Pixel even = toPixel(top[skyDither(ray, 0)]);
-			const Pixel odd = toPixel(top[skyDither(ray, 1)]);
-			for (; y < flatEnd; ++y) column[y] = (y & 1) ? odd : even;
-		}
-		for (; y < end; ++y) column[y] = toPixel(skyRow(world, bucket, horizonRow - y)[skyDither(ray, y)]);
+		const auto copy = [&](const std::uint16_t *src, int count) {
+			column.gradient(y, count, src);
+			y += count;
+		};
+		for (; y < end && y < upperStart; ++y) column.paint(y, 1, toNative(world.upperSky[skyDither(ray, y) ^ 2][0]));
+		if (y < end && y < hazeStart) copy(upper + (y - upperStart), std::min(end, hazeStart) - y);
+		if (y < end && y <= horizonRow) copy(haze + (y - hazeStart), std::min(end, horizonRow + 1) - y);
+		for (; y < end; ++y) column.paint(y, 1, toNative(world.hazeSky[bucket][skyDither(ray, y)][kHazeRows - 1]));
 	};
 
 	plain(0, litTop);
 	for (int y = litTop; y < litBottom; ++y) {
-		const std::uint16_t sky = skyRow(world, bucket, horizonRow - y)[skyDither(ray, y)];
+		const auto raw = y < upperStart ? world.upperSky[skyDither(ray, y) ^ 2][0]
+		               : y < hazeStart ? upper[y - upperStart]
+		               : y <= horizonRow ? haze[y - hazeStart]
+		               : world.hazeSky[bucket][skyDither(ray, y)][kHazeRows - 1];
+		const auto sky = gea::framework::graphics::pixel::toRgb565(raw);
 		const int d2 = dx2 + (y - sun.y) * (y - sun.y);
-		column[y] = toPixel(d2 < sun.radiusSquared ? blend565(sky, world.sunColour, glow[(d2 * sun.glowScale) >> 16]) : sky);
+		column.paint(y, 1, toPixel(d2 < sun.radiusSquared ? blend565(sky, world.sunColour, glow[(d2 * sun.glowScale) >> 16]) : sky));
 	}
 	plain(litBottom, rows);
 }
@@ -479,7 +628,7 @@ void fillSky(const World &world, Pixel *column, int ray, int x, int rows, int ho
 // Copies a strip's columns into the surface row by row, each ray kColumnStep
 // pixels wide (sequential writes, whole cache lines), and blends the HUD
 // overlays into each row while it is still in cache.
-void flushStrip(const Strip &strip, const Overlays &overlays, Pixel *out, int stride, int height, int left, int rays)
+void flushStrip(const Strip &strip, const Overlays &overlays, Pixel *out, int stride, int height, int left, int rays, bool flipRows)
 {
 	const Panel *picked[Overlays::kCapacity];
 	const int overlayCount = overlays.pick(left, left + rays * kColumnStep, picked);
@@ -520,8 +669,25 @@ void flushStrip(const Strip &strip, const Overlays &overlays, Pixel *out, int st
 		}
 	}
 #endif
+#if defined(ESP_PLATFORM) || defined(PICO_RP2350)
+	// Full strips start on a word boundary. Emit one aligned store per
+	// doubled pixel, keeping the generic tail for other surface widths.
+	if (kColumnStep == 2 && sizeof(Pixel) == 2 &&
+	    !(stride & 1) && !(reinterpret_cast<std::uintptr_t>(out) & 3u)) {
+		for (; y < height; ++y) {
+			Pixel *row = out + (flipRows ? height - 1 - y : y) * stride;
+#pragma GCC unroll 16
+			for (int r = 0; r < rays; ++r) {
+				const std::uint32_t pair = strip[r][y] * 0x10001u;
+				using Word [[gnu::may_alias]] = std::uint32_t;
+				*reinterpret_cast<Word *>(row + left + 2 * r) = pair;
+			}
+			for (int i = 0; i < overlayCount; ++i) blendPanelRow(row, y, left, left + rays * kColumnStep, *picked[i]);
+		}
+	}
+#endif
 	for (; y < height; ++y) {
-		Pixel *row = out + y * stride;
+		Pixel *row = out + (flipRows ? height - 1 - y : y) * stride;
 		Pixel *p = row + left;
 		for (int r = 0; r < rays; ++r) {
 			const Pixel colour = strip[r][y];
@@ -540,45 +706,69 @@ void flushStrip(const Strip &strip, const Overlays &overlays, Pixel *out, int st
 
 }  // namespace
 
-void renderFrame(const World &world, const Camera &camera, const Overlays &overlays, Pixel *out, int width, int height)
+void renderFrame(const World &world, const Camera &camera, const Overlays &overlays, Pixel *out, int width, int height, bool flipRows, int firstX, int columns, int pitch)
 {
 	if (!world.skyReady || width > kMaxWidth || height > kMaxHeight || width % kColumnStep != 0) return;
 
 	const float halfWidth = 0.5f * static_cast<float>(width);
 	const float focal = halfWidth / std::tan(0.5f * kFieldOfView);
 	const float *angles = columnAngles(width, focal);
-	buildSteps(gSteps, focal, camera.visibility);
+	if (!firstX) {
+		buildSteps(gSteps, focal, camera.visibility);
+		for (int h = 0; h < 256; ++h) gSteps.projection[h] = (camera.altitude - h) * focal;
+	}
 
-	const float forwardX = std::sin(camera.heading);
-	const float forwardY = -std::cos(camera.heading);
-	const float tanBank = std::tan(camera.bank);
-	const Sun sun = placeSun(world, camera, focal, tanBank, width, height);
-	const float originX = std::fmod(camera.x, static_cast<float>(kMapSize)) + kWrapOffset;
-	const float originY = std::fmod(camera.y, static_cast<float>(kMapSize)) + kWrapOffset;
-	const int stripWidth = kStripRays * kColumnStep;
+	// Column jobs share a camera. The first strip runs before either
+	// core starts the remaining strips, so publish these with gSteps.
+	struct View {
+		float forwardX, forwardY, bank, originX, originY;
+		Sun sun;
+	};
+	static View view;
+	if (!firstX) {
+		const float forwardX = std::sin(camera.heading);
+		const float forwardY = -std::cos(camera.heading);
+		const float tanBank = std::tan(camera.bank);
+		const Sun sun = placeSun(world, camera, focal, tanBank, width, height);
+		const float originX = std::fmod(camera.x, static_cast<float>(kMapSize)) + kWrapOffset;
+		const float originY = std::fmod(camera.y, static_cast<float>(kMapSize)) + kWrapOffset;
+		view = {forwardX, forwardY, tanBank, originX, originY, sun};
+	}
+	const float forwardX = view.forwardX, forwardY = view.forwardY, tanBank = view.bank;
+	const float originX = view.originX, originY = view.originY;
+	const Sun &sun = view.sun;
+	const int stride = columns ? columns : width;
+	const int stripWidth = columns ? stride : kStripRays * kColumnStep;
 
 	// One strip: its rays into `strip`, then out to the frame. Strips share
 	// only read-only state (the tables above are built before any strip runs).
-	const auto renderStrip = [&](int left, Strip &strip) {
-		const int rays = (width - left < stripWidth ? width - left : stripWidth) / kColumnStep;
+	const auto renderStrip = [&](int left, Strip &strip, int limit)
+#if defined(PICO_RP2350)
+	    __attribute__((section(".time_critical.terra_strip"), noinline))
+#endif
+	{
+		const int rays = std::min(limit - left, stripWidth) / kColumnStep;
 		for (int r = 0; r < rays; ++r) {
-			const int x = left + r * kColumnStep;
+			const int x = firstX + left + r * kColumnStep;
 			const int ray = x / kColumnStep;
 			const float offset = static_cast<float>(x) + 0.5f * kColumnStep - halfWidth;
-			const float u = offset / focal;
+			const float u = kColumnStep == 2 ? angles[x + 1] : offset / focal;
 			const float toSun = std::fabs(wrapAngle(camera.heading + angles[x] - world.sunAzimuth));
 			const int bucket = static_cast<int>(toSun * (kSunBuckets - 1) / kPi + kColumnDither[ray & 3]);
 			const float horizon = camera.horizon + offset * tanBank;
-			const std::uint16_t fog = world.hazeSky[bucket][0][ray & 3];
+			const std::uint16_t fog = gea::framework::graphics::pixel::toRgb565(world.hazeSky[bucket][ray & 3][kHazeRows - 1]);
 
 			// Right is (-forwardY, forwardX); rays spread across a flat image plane.
 			const ColumnRay column{originX, originY, forwardX - forwardY * u, forwardY + forwardX * u, camera.altitude, horizon, fog};
+			const OutputColumn dest = columns ? OutputColumn{out + left + r * 2, (pitch ? pitch : stride) / 2}
+			                                  : OutputColumn{strip[r], 0};
 			const int top = !world.ready ? height
-			                : kSmoothDistance > 0.0f ? marchColumn(world, gSteps, column, strip[r], height)
-			                                         : walkColumn(world, gSteps, column, strip[r], height);
-			fillSky(world, strip[r], ray, x, top, static_cast<int>(std::floor(horizon)), bucket, sun);
+			                : kSmoothDistance > 0.0f ? marchColumn(world, gSteps, column, dest, height)
+			                                         : walkColumn(world, gSteps, column, dest, height);
+			const int row = static_cast<int>(horizon);
+			fillSky(world, dest, ray, x, top, row - (horizon < row), bucket, sun);
 		}
-		flushStrip(strip, overlays, out, width, height, left, rays);
+		if (!columns) flushStrip(strip, overlays, out, stride, height, left, rays, flipRows);
 	};
 
 #ifdef __APPLE__
@@ -590,17 +780,95 @@ void renderFrame(const World &world, const Camera &camera, const Overlays &overl
 		return cores > 1 ? static_cast<int>(cores) : 1;
 	}();
 	static std::unique_ptr<Strip[]> strips(new Strip[workers]);
-	const int stripCount = (width + stripWidth - 1) / stripWidth;
+	const int stripCount = (stride + stripWidth - 1) / stripWidth;
 	std::atomic<int> nextStrip{0};
 	std::atomic<int> *next = &nextStrip;
 	Strip *buffers = strips.get();
 	dispatch_apply(static_cast<size_t>(workers), dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t worker) {
-		for (int i = next->fetch_add(1); i < stripCount; i = next->fetch_add(1)) renderStrip(i * stripWidth, buffers[worker]);
+		for (int i = next->fetch_add(1); i < stripCount; i = next->fetch_add(1)) renderStrip(i * stripWidth, buffers[worker], stride);
 	});
+#elif defined(ESP_PLATFORM) || defined(PICO_RP2350)
+	// Publish read-only frame state once. Each core owns its strip storage,
+	// and takes a fresh group of columns as soon as it finishes the last.
+	static Strip workerStrip;
+	if (columns) {
+		const int mid = (stride / 2) & ~1;
+		auto band = [&](Strip &scratch, int begin, int end) {
+			for (int left = begin; left < end; left += stripWidth) renderStrip(left, scratch, end);
+			const Panel *panels[Overlays::kCapacity];
+			const int count = overlays.pick(firstX + begin, firstX + end, panels);
+			for (int i = 0; i < count; ++i) {
+				Panel p = *panels[i];
+				p.x -= firstX;
+				const int bottom = std::min(height, p.y + p.height);
+				const int top = std::max(p.y, 0);
+				const int rowPitch = pitch ? pitch : stride;
+				// Before any overlapping overlay, each 32-bit word holds
+				// two identical ray pixels. Blend that word only once.
+				bool paired = kColumnStep == 2 && sizeof(Pixel) == 2 && p.width >= 4;
+				for (int j = 0; paired && j < i; ++j) {
+					const Panel &q = *panels[j];
+					if (q.y < bottom && q.y + q.height > top &&
+					    q.x < panels[i]->x + p.width && q.x + q.width > panels[i]->x) paired = false;
+				}
+				const int l = std::max(begin, p.x), r = std::min(end, p.x + p.width);
+				const bool square = l >= p.x + p.radius && r <= p.x + p.width - p.radius;
+				const int weight = (p.alpha + 4) >> 3;
+				const auto tint = gea::framework::graphics::pixel::toRgb565(p.colour);
+				constexpr std::uint32_t mask = 0x07e0f81fu;
+				const std::uint32_t add = (tint * 0x10001u & mask) * weight;
+				for (int y = top; y < bottom; ++y) {
+					Pixel *row = out + y * rowPitch;
+					if (!paired || (!square && (y < p.y + p.radius || y >= p.y + p.height - p.radius))) {
+						blendPanelRow(row, y, begin, end, p, firstX);
+						continue;
+					}
+					const int a = (l + 1) & ~1, b = r & ~1;
+					if (a > b) { blendPanelRow(row, y, begin, end, p, firstX); continue; }
+					if (a > l) blendPanelRow(row, y, l, a, p, firstX);
+					if (b < r) blendPanelRow(row, y, b, r, p, firstX);
+					auto *pairs = reinterpret_cast<OutputColumn::Pair *>(row);
+					for (int x = a / 2; x < b / 2; ++x) {
+						std::uint32_t src = pairs[x];
+#if GEA_EMBEDDED_PIXEL_PANEL_ENDIAN
+						src = (src >> 8) | (src << 24);
+#endif
+						const auto mix = (((src & mask) * (32 - weight) + add) >> 5) & mask;
+						const auto rgb = std::uint16_t(mix | (mix >> 16)) * 0x10001u;
+#if GEA_EMBEDDED_PIXEL_PANEL_ENDIAN
+						pairs[x] = (rgb >> 8) | (rgb << 24);
 #else
-	for (int left = 0; left < width; left += stripWidth) renderStrip(left, gStrip);
+						pairs[x] = rgb;
+#endif
+					}
+				}
+			}
+		};
+		auto job = [](void *ctx, int first, int last) {
+			(*static_cast<const decltype(band) *>(ctx))(workerStrip, first, last + 1);
+		};
+		const bool split = !pitch && mid && TERRA_SUBMIT && gea_render_parallel_wait &&
+		                   TERRA_SUBMIT(job, &band, mid, stride - 1);
+		band(gStrip, 0, split ? mid : stride);
+		if (split) gea_render_parallel_wait();
+		return;
+	}
+	std::atomic<int> next{0};
+	auto run = [&](Strip &strip) {
+		for (;;) {
+			const int x = next.fetch_add(stripWidth, std::memory_order_relaxed);
+			if (x >= stride) return;
+			renderStrip(x, strip, stride);
+		}
+	};
+	auto worker = [](void *ctx, int, int) { (*static_cast<decltype(run) *>(ctx))(workerStrip); };
+	const bool parallel = TERRA_SUBMIT && gea_render_parallel_wait &&
+	                      TERRA_SUBMIT(worker, &run, 0, height - 1);
+	run(gStrip);
+	if (parallel) gea_render_parallel_wait();
+#else
+	for (int left = 0; left < stride; left += stripWidth) renderStrip(left, gStrip, stride);
 #endif
 }
 
 }  // namespace terra
-

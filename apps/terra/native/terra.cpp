@@ -1,3 +1,6 @@
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
 #include "terra.h"
 
 #include "bake.h"
@@ -6,6 +9,16 @@
 #include "voxel.h"
 
 #include <cmath>
+
+#if defined(ESP_PLATFORM) || defined(PICO_RP2350)
+extern "C" bool gea_display_set_column_source(const std::uint16_t *, void (*)(std::uint16_t *, int, int), int, int)
+    __attribute__((weak));
+#endif
+
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#include "image.h"
+extern "C" std::uint16_t *gea_display_acquire_native_frame(int, int, bool *) __attribute__((weak));
+#endif
 
 #ifdef __APPLE__
 #include "canvas.h"
@@ -26,6 +39,21 @@ constexpr const char *kViewId = "terra-view";  // VIEW_ID in src/stores/flight.t
 #endif
 Baker gBaker;
 Overlays gOverlays;
+#if defined(ESP_PLATFORM) || defined(PICO_RP2350)
+Camera gStreamCamera;
+Overlays gStreamOverlays;
+int gStreamWidth, gStreamHeight;
+
+void paintRange(Pixel *dst, int x, int width, int pitch)
+{
+	renderFrame(gWorld, gStreamCamera, gStreamOverlays, dst, gStreamWidth, gStreamHeight, false, x, width, pitch);
+}
+
+void paintColumns(Pixel *dst, int x, int width) { paintRange(dst, x, width, 0); }
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+extern "C" void gea_display_column_ranges(void (*)(Pixel *, int, int, int)) __attribute__((weak));
+#endif
+#endif
 
 int alphaOf(double opacity) { return static_cast<int>(255.0 * (opacity < 0 ? 0 : (opacity > 1 ? 1 : opacity)) + 0.5); }
 
@@ -50,9 +78,14 @@ double selectLandscape(double index) { return gBaker.begin(gWorld, landscape(sta
 
 double bakeStep(double budgetMs) { return gBaker.advance(gWorld, static_cast<float>(budgetMs)) ? 1 : 0; }
 
-double renderView(double surfaceId, double x, double y, double heading, double altitude, double horizon, double bank,
+double renderView(double surfaceId, double width, double height, double x, double y, double heading, double altitude, double horizon, double bank,
                   double visibility)
 {
+#if !defined(CONFIG_IDF_TARGET_ESP32P4)
+	if (surfaceId < 0) return 0;
+	(void)width;
+	(void)height;
+#endif
 	const Camera camera{static_cast<float>(x),        static_cast<float>(y),       static_cast<float>(heading),
 	                    static_cast<float>(altitude), static_cast<float>(horizon), static_cast<float>(bank),
 	                    static_cast<float>(visibility)};
@@ -77,8 +110,38 @@ double renderView(double surfaceId, double x, double y, double heading, double a
 	}
 #endif
 	const int id = static_cast<int>(surfaceId);
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+	if (id < 0 && gea_display_acquire_native_frame) {
+		const int w = static_cast<int>(width), h = static_cast<int>(height);
+		bool flip = false;
+		if (auto *frame = gea_display_acquire_native_frame(w, h, &flip)) {
+			auto &store = gea::framework::graphics::ImageStore::instance();
+			int slot = store.idForPixels(frame);
+			if (slot < 0) slot = store.registerBuffer(frame, w, h);
+			if (slot >= 0) {
+				renderFrame(gWorld, camera, gOverlays, frame, w, h, flip);
+				gOverlays.clear();
+				return -1 - slot;
+			}
+		}
+	}
+#endif
 	Pixel *out = disco::surface::pixels(id);
 	if (!out) return 0;
+#if defined(ESP_PLATFORM) || defined(PICO_RP2350)
+	if (gea_display_set_column_source &&
+	    gea_display_set_column_source(out, paintColumns, disco::surface::width(id), disco::surface::height(id))) {
+		gStreamCamera = camera;
+		gStreamWidth = disco::surface::width(id);
+		gStreamHeight = disco::surface::height(id);
+		gStreamOverlays = gOverlays;
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+		if (gea_display_column_ranges) gea_display_column_ranges(paintRange);
+#endif
+		gOverlays.clear();
+		return 0;
+	}
+#endif
 	renderFrame(gWorld, camera, gOverlays, out, disco::surface::width(id), disco::surface::height(id));
 	gOverlays.clear();
 	return 0;

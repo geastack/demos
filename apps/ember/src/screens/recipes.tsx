@@ -44,7 +44,7 @@ export function RecipesScreen() {
       <div class="stage" style={{ top: STAGE_Y, width: W, height: CARD_H }}>
         {carousel.slots.map((slot) => (
           <div
-            class="card"
+            class={slot.front ? "card card-front" : "card"}
             style={{
               display: slot.shown ? "flex" : "none",
               left: slot.left,

@@ -26,6 +26,7 @@ class Overlays;
 // step, at most 480 x 272 on STM32, 3840 x 2160 on Apple hosts, and
 // 800 x 512 elsewhere), with the HUD overlays blended in. Draws only the sky
 // while the terrain is still baking.
-void renderFrame(const World &world, const Camera &camera, const Overlays &overlays, Pixel *out, int width, int height);
+void renderFrame(const World &world, const Camera &camera, const Overlays &overlays, Pixel *out, int width, int height,
+                 bool flipRows = false, int firstX = 0, int columns = 0, int pitch = 0);
 
 }  // namespace terra

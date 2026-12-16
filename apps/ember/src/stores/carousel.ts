@@ -27,10 +27,15 @@ const ENTER_FROM = 0.45; // where the entrance glide starts, in cards
 // One of the three mounted cards: the centre recipe and its neighbours.
 // The card is a clipping window placed and sized by layout; the photo inside
 // is placed by left/top (never a transform, which the clip would not hold).
+// A slot holds the dish whose index is its own modulo 3, so as the strip moves
+// a visible card keeps its photo: only the card coming in past the screen edge
+// changes dish (and remounts its <img>). Keyed by offset instead, every card
+// swapped photos each time the centre recipe changed, and the remounts
+// flashed mid-swipe.
 type Slot = {
-  offset: number;
   dish: number;
   shown: boolean;
+  front: boolean; // the centre card, drawn over its neighbours
   left: number;
   top: number;
   width: number;
@@ -53,11 +58,11 @@ function rubberBand(position: number): number {
 // The recipe carousel. `position` is the fractional recipe index at the
 // centre; the drag, the fling and the spring all move that one number.
 class CarouselStore extends Store {
-  // The centre slot is last so it draws over its neighbours.
+  // Slot i holds the dish with index % 3 === i; `front` raises the centre one.
   slots: Slot[] = [
-    { offset: -1, dish: 0, shown: false, left: 0, top: 0, width: 0, height: 0, photoLeft: 0, photoTop: 0, dim: 0 },
-    { offset: 1, dish: 0, shown: false, left: 0, top: 0, width: 0, height: 0, photoLeft: 0, photoTop: 0, dim: 0 },
-    { offset: 0, dish: 0, shown: false, left: 0, top: 0, width: 0, height: 0, photoLeft: 0, photoTop: 0, dim: 0 },
+    { dish: 0, shown: false, front: false, left: 0, top: 0, width: 0, height: 0, photoLeft: 0, photoTop: 0, dim: 0 },
+    { dish: 1, shown: false, front: false, left: 0, top: 0, width: 0, height: 0, photoLeft: 0, photoTop: 0, dim: 0 },
+    { dish: 2, shown: false, front: false, left: 0, top: 0, width: 0, height: 0, photoLeft: 0, photoTop: 0, dim: 0 },
   ];
   // Flips on every change of recipe so the label's entrance restarts.
   flip = false;
@@ -187,14 +192,16 @@ class CarouselStore extends Store {
     const base = clampIndex(Math.round(this.position));
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
-      const dish = base + slot.offset;
+      // The one of base-1, base, base+1 that is i modulo 3.
+      const dish = base - 1 + ((i - base + 1 + 3 * RECIPES.length) % 3);
       const shown = dish >= 0 && dish <= LAST;
       if (shown !== slot.shown) slot.shown = shown;
       if (!shown) continue;
 
       const offset = dish - this.position;
       const near = Math.min(1, Math.abs(offset));
-      const press = this.pressed && slot.offset === 0 ? PRESS : 1;
+      const front = dish === base;
+      const press = this.pressed && front ? PRESS : 1;
       const size = (1 - (1 - SIDE) * near) * press;
       const width = Math.round(CARD_W * size);
       const height = Math.round(CARD_H * size);
@@ -205,6 +212,7 @@ class CarouselStore extends Store {
       const photoTop = Math.round((height - CARD_H) / 2);
       const dim = Math.round(DIM * near * 50) * 0.02;
       if (dish !== slot.dish) slot.dish = dish;
+      if (front !== slot.front) slot.front = front;
       if (width !== slot.width) slot.width = width;
       if (height !== slot.height) slot.height = height;
       if (left !== slot.left) slot.left = left;

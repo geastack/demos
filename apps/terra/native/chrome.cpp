@@ -1,5 +1,6 @@
 #include "chrome.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace terra {
@@ -10,13 +11,51 @@ namespace pixel = gea::framework::graphics::pixel;
 
 constexpr int kTickStep = 5;
 
+// A rounded corner repeats the same pixel-centre distances on both sides
+// and in every strip. GCC folds the common radii into read-only data.
+#if defined(__GNUC__) && !defined(__clang__) && defined(__XTENSA__)
+constexpr int kCornerLimit = 32;
+struct CornerInsets {
+	float inset[kCornerLimit * (kCornerLimit + 1) / 2]{};
+	constexpr CornerInsets() {
+		int i = 0;
+		for (int r = 1; r <= kCornerLimit; ++r) {
+			for (int y = 0; y < r; ++y) {
+				const float d = y + 0.5f;
+				inset[i++] = r - __builtin_sqrtf(r * r - d * d);
+			}
+		}
+	}
+};
+constexpr CornerInsets kCorners{};
+#endif
+
+inline float cornerInset(int radius, int y)
+{
+#if defined(__GNUC__) && !defined(__clang__) && defined(__XTENSA__)
+	if (radius <= kCornerLimit)
+		return kCorners.inset[radius * (radius - 1) / 2 + y];
+#endif
+	const float dy = y + 0.5f;
+	return radius - std::sqrt(float(radius) * radius - dy * dy);
+}
+
 // RGB565 boards take the cheap 5-bit blend; other formats the engine's blend.
 void blendRun(Pixel *row, int from, int to, Pixel colour, int alpha)
 {
 	if constexpr (sizeof(Pixel) == 2) {
 		const std::uint16_t tint = pixel::toRgb565(colour);
 		const int weight = (alpha + 4) >> 3;
-		for (int x = from; x < to; ++x) row[x] = pixel::fromRgb565(blend565(pixel::toRgb565(row[x]), tint, weight));
+		const auto blend = [&](Pixel p) { return pixel::fromRgb565(blend565(pixel::toRgb565(p), tint, weight)); };
+		int x = from;
+		if (x < to && (x & 1)) { row[x] = blend(row[x]); ++x; }
+		for (; x + 1 < to; x += 2) {
+			const auto a = row[x], b = row[x + 1];
+			const Pixel first = blend(a);
+			row[x] = first;
+			row[x + 1] = a == b ? first : blend(b);
+		}
+		if (x < to) row[x] = blend(row[x]);
 	} else {
 		for (int x = from; x < to; ++x) row[x] = pixel::blendNative(colour, row[x], alpha);
 	}
@@ -55,25 +94,36 @@ int Overlays::pick(int left, int right, const Panel **picked) const
 	return count;
 }
 
-void blendPanelRow(Pixel *row, int y, int left, int right, const Panel &panel)
+void blendPanelRow(Pixel *row, int y, int left, int right, const Panel &panel, int origin)
 {
 	if (y < panel.y || y >= panel.y + panel.height) return;
 
+	// Most strips lie entirely inside the plate, including on rounded rows.
+	const int x0 = std::max(left, panel.x);
+	const int x1 = std::min(right, panel.x + panel.width);
+	if (x0 >= x1) return;
+	if ((y >= panel.y + panel.radius && y < panel.y + panel.height - panel.radius) ||
+	    (x0 >= panel.x + panel.radius && x1 <= panel.x + panel.width - panel.radius)) {
+		blendRun(row, x0, x1, panel.colour, panel.alpha);
+		return;
+	}
+
 	// Distance into a corner's circle, measured at the pixel centre.
-	const float radius = static_cast<float>(panel.radius);
-	const float fromTop = static_cast<float>(panel.y + panel.radius - y) - 0.5f;
-	const float fromBottom = static_cast<float>(y - (panel.y + panel.height - panel.radius)) + 0.5f;
-	const float dy = fromTop > 0.0f ? fromTop : (fromBottom > 0.0f ? fromBottom : 0.0f);
-	const float inset = dy > 0.0f ? radius - std::sqrt(radius * radius - dy * dy) : 0.0f;
+	const int d = std::min(y - panel.y, panel.y + panel.height - 1 - y);
+	const float inset = cornerInset(panel.radius, panel.radius - 1 - d);
 
 	// Whole pixels inside, plus an antialiased pixel at each rounded edge.
-	const float edgeLeft = static_cast<float>(panel.x) + inset;
-	const float edgeRight = static_cast<float>(panel.x + panel.width) - inset;
-	const int innerLeft = static_cast<int>(std::ceil(edgeLeft));
-	const int innerRight = static_cast<int>(std::floor(edgeRight));
-	const int edgeAlpha = static_cast<int>(static_cast<float>(panel.alpha) * (static_cast<float>(innerLeft) - edgeLeft));
+	// Round in display coordinates so changing the worker split cannot
+	// change the coverage of an antialiased edge by one alpha step.
+	const float edgeLeft = static_cast<float>(panel.x + origin) + inset;
+	const float edgeRight = static_cast<float>(panel.x + origin + panel.width) - inset;
+	const int l = static_cast<int>(edgeLeft), r = static_cast<int>(edgeRight);
+	const int innerLeft = l + (edgeLeft > l) - origin;
+	const int innerRight = r - (edgeRight < r) - origin;
+	const int edgeAlpha = static_cast<int>(static_cast<float>(panel.alpha) * (static_cast<float>(innerLeft + origin) - edgeLeft));
 	const auto run = [&](int from, int to, int alpha) {
-		blendRun(row, from < left ? left : from, to > right ? right : to, panel.colour, alpha);
+		if (from < right && to > left)
+			blendRun(row, from < left ? left : from, to > right ? right : to, panel.colour, alpha);
 	};
 
 	run(innerLeft, innerRight, panel.alpha);

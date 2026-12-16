@@ -48,6 +48,8 @@ export class HudPainter {
   private font = "";
   private fill = "";
   private alpha = -1;
+  private readonly markWidths: number[] = [];
+  private readonly chipWidths: number[] = [];
   private monoAdvance = 0;
   private monoCentre = 0;
   private valueCentre = 0;
@@ -86,6 +88,8 @@ export class HudPainter {
     this.setFont(MONO_16);
     this.valueCentre = this.ctx.measureTextInkCenter("0");
     this.setFont(LABEL_12);
+    for (let i = 0; i < MARKS.length; i++) this.markWidths.push(this.ctx.measureText(MARKS[i]));
+    for (let i = 0; i < PLACES.length; i++) this.chipWidths.push(this.ctx.measureText(PLACES[i].name));
     this.labelCentre = this.ctx.measureTextInkCenter("A");
     this.setFont(TITLE_24);
     this.titleCentre = this.ctx.measureTextInkCenter("A");
@@ -136,7 +140,7 @@ export class HudPainter {
       const mark = MARKS[i];
       this.setFill(i % 2 === 0 ? WHITE : MUTED);
       this.setAlpha(opacity * (1 - edge * edge));
-      const x = TAPE_CENTER + offset * PX_PER_DEGREE - this.ctx.measureText(mark) / 2;
+      const x = TAPE_CENTER + offset * PX_PER_DEGREE - this.markWidths[i] / 2;
       this.text(mark, x, COMPASS_LETTERS_Y, this.labelCentre);
     }
   }
@@ -180,7 +184,7 @@ export class HudPainter {
   private chipName(chip: number) {
     const name = PLACES[chip].name;
     const centre = chipLeft(chip) + CHIP_WIDTH / 2;
-    this.text(name, centre - this.ctx.measureText(name) / 2, CHIP_TOP + CHIP_HEIGHT / 2, this.labelCentre);
+    this.text(name, centre - this.chipWidths[chip] / 2, CHIP_TOP + CHIP_HEIGHT / 2, this.labelCentre);
   }
 
   private title(hud: Hud, opacity: number, offset: number) {
