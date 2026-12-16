@@ -46,6 +46,6 @@ private:
 
 // Blends the part of a panel on row `y`, columns [left, right), into `row`
 // (the surface row's first pixel).
-void blendPanelRow(Pixel *row, int y, int left, int right, const Panel &panel);
+void blendPanelRow(Pixel *row, int y, int left, int right, const Panel &panel, int origin = 0);
 
 }  // namespace terra

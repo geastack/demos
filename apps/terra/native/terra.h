@@ -14,8 +14,9 @@ double selectLandscape(double index);
 double bakeStep(double budgetMs);
 
 // Renders the view into a surface the size of the panel, with the overlays
-// queued since the last frame.
-double renderView(double surfaceId, double x, double y, double heading, double altitude, double horizon, double bank,
+// queued since the last frame. With surfaceId -1, try acquiring a panel
+// frame and return -1 - imageId on success, or 0 to request a surface.
+double renderView(double surfaceId, double width, double height, double x, double y, double heading, double altitude, double horizon, double bank,
                 double visibility);
 
 // Queues a rounded HUD plate for the next frame; `rgb` is 0xRRGGBB, `opacity` 0..1.

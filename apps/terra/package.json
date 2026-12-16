@@ -16,11 +16,6 @@
     "id": "terra",
     "name": "Terra",
     "entry": "src/index.tsx",
-    "build": {
-      "diagnostics": {
-        "performanceCounters": false
-      }
-    },
     "targets": {
       "web": true,
       "tvos": {
@@ -32,6 +27,11 @@
         }
       },
       "esp32": {
+        "build": {
+          "diagnostics": {
+            "performanceCounters": false
+          }
+        },
         "boards": {
           "esp32-s3-elecrow-crowpanel-advance-7.0": {
             "psram": {
@@ -45,6 +45,7 @@
           }
         }
       },
+      "rp2350": true,
       "stm32": true
     },
     "cssDevicePixelRatio": 1,

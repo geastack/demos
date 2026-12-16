@@ -11,10 +11,14 @@ declare function terraBake(budgetMs: number): number;
 /**
  * Renders the view with the queued overlays into a panel-sized surface, or, on hosts that present
  * the canvas element's own pixels, straight into the canvas (then returns 1 and leaves the surface
- * untouched). `horizon` is the horizon row, `visibility` 0..1.
+ * untouched). With surfaceId -1, try rendering into a released panel buffer.
+ * Return -1 - imageId on success, or 0 to request a surface.
+ * `horizon` is the horizon row, `visibility` 0..1.
  */
 declare function terraRender(
   surfaceId: number,
+  width: number,
+  height: number,
   x: number,
   y: number,
   heading: number,

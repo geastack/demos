@@ -65,6 +65,13 @@
 .card {
   position: absolute;
   overflow: hidden;
+  z-index: 1;
+}
+
+/* The slots keep their dish, not their place, so the centre card is raised
+   over the neighbours it overlaps instead of relying on document order. */
+.card-front {
+  z-index: 2;
 }
 
 .card-photo {

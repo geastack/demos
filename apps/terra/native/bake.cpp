@@ -1,4 +1,5 @@
 #include "bake.h"
+#include "pixel.h"
 
 #include <chrono>
 #include <cmath>
@@ -59,9 +60,16 @@ Rgb skyGradient(const Landscape &land, int row)
 	                     : mix(land.midSky, land.zenith, smoothstep(kMidSkyAt, 1.0f, t));
 }
 
-void packSky(std::uint16_t *variants, Rgb colour)
+// Lay out the gradient in screen order. Each phase combines ray parity
+// and horizon parity so an unlit sky run is one contiguous native copy.
+template<int N>
+void packSky(std::uint16_t (&ramp)[kSkyDither][N], int row, Rgb colour)
 {
-	for (int variant = 0; variant < kSkyDither; ++variant) variants[variant] = pack565(colour, kSkyDitherThresholds[variant]);
+	for (int phase = 0; phase < kSkyDither; ++phase) {
+		const int variant = phase ^ ((row & 1) << 1);
+		ramp[phase][N - 1 - row] = gea::framework::graphics::pixel::fromRgb565(
+		    pack565(colour, kSkyDitherThresholds[variant]));
+	}
 }
 
 // Horizon to mid sky to zenith, plus a haze that warms the horizon toward
@@ -76,11 +84,11 @@ void buildSky(World &world, const Landscape &land)
 		for (int row = 0; row < kHazeRows; ++row) {
 			const float fade = 1.0f - smoothstep(0.5f * kHazeRows, static_cast<float>(kHazeRows), static_cast<float>(row));
 			const float haze = strength * expNeg(static_cast<float>(row) / kHazeFalloff) * fade;
-			packSky(world.hazeSky[bucket][row], mix(skyGradient(land, row), land.haze, haze));
+			packSky(world.hazeSky[bucket], row, mix(skyGradient(land, row), land.haze, haze));
 		}
 	}
 
-	for (int row = 0; row < kUpperSkyRows; ++row) packSky(world.upperSky[row], skyGradient(land, kHazeRows + row));
+	for (int row = 0; row < kUpperSkyRows; ++row) packSky(world.upperSky, row, skyGradient(land, kHazeRows + row));
 
 	world.sunColour = pack565(land.sunDisc, 0.5f);
 	world.waterSky = pack565(land.waterSky, 0.5f);
@@ -100,16 +108,19 @@ void buildMipRow(World &world, int level, int y)
 	for (int x = 0; x < size; ++x) {
 		const Texel *pair = source + x * 2;
 		const Texel quad[4] = {pair[0], pair[1], pair[sourceSize], pair[sourceSize + 1]};
-		std::uint32_t r = 0, g = 0, b = 0, h = 0, water = 0;
+		std::uint32_t r = 0, g = 0, b = 0, h = 0, water = 0, peak = 0;
 		for (const Texel t : quad) {
 			r += (t >> 11) & 0x1Fu;
 			g += (t >> 5) & 0x3Fu;
 			b += t & 0x1Fu;
 			h += (t >> 16) & 0xFFu;
 			water += (t & kWaterFlag) ? 1u : 0u;
+			// Bits 25..31 store the highest descendant in two-unit bins.
+			const auto bin = level == 1 ? ((t >> 17) & 127u) : t >> 25;
+			if (bin > peak) peak = bin;
 		}
 		const std::uint32_t colour = (((r + 2) >> 2) << 11) | (((g + 2) >> 2) << 5) | ((b + 2) >> 2);
-		target[x] = colour | (((h + 2) >> 2) << 16) | (water >= 2 ? kWaterFlag : 0u);
+		target[x] = colour | (((h + 2) >> 2) << 16) | (water >= 2 ? kWaterFlag : 0u) | (peak << 25);
 	}
 }
 
@@ -136,6 +147,10 @@ bool Baker::begin(World &world, const Landscape &land)
 	world.ready = false;
 	world.skyReady = false;
 	phase_ = Phase::Done;
+#if defined(PICO_RP2350)
+	if (!world.hazeSky) world.hazeSky.reset(new (std::nothrow) World::HazeBucket[kSunBuckets]);
+	if (!world.hazeSky) return false;
+#endif
 	if (!allocateMaps(world)) return false;
 
 	height_ = allocateField();

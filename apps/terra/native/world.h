@@ -141,11 +141,17 @@ const Landscape &landscape(int index);
 
 // The baked, renderable world. The maps live on the (SDRAM) heap; the sky,
 // read for every sky pixel, lives in the World itself: keep the World static
-// so it lands in internal SRAM (~34 KB).
+// so it lands in internal SRAM (~34 KB) where space permits.
 struct World {
 	std::unique_ptr<Texel[]> mips[kMipLevels];
-	std::uint16_t hazeSky[kSunBuckets][kHazeRows][kSkyDither];
-	std::uint16_t upperSky[kUpperSkyRows][kSkyDither];
+#if defined(PICO_RP2350)
+	// Allocate the 32 KiB haze table with the maps after PSRAM is online.
+	using HazeBucket = std::uint16_t[kSkyDither][kHazeRows];
+	std::unique_ptr<HazeBucket[]> hazeSky;
+#else
+	std::uint16_t hazeSky[kSunBuckets][kSkyDither][kHazeRows];
+#endif
+	std::uint16_t upperSky[kSkyDither][kUpperSkyRows];
 	std::uint16_t sunColour = 0;
 	std::uint16_t waterSky = 0;
 	float sunAzimuth = 0.0f;  // radians
@@ -155,14 +161,5 @@ struct World {
 	bool skyReady = false;  // the sky can be drawn (the terrain may still be baking)
 	bool ready = false;     // the terrain can be drawn
 };
-
-// The dither variants of one sky row; row 0 is the fog colour.
-inline const std::uint16_t *skyRow(const World &world, int bucket, int rowsAboveHorizon)
-{
-	if (rowsAboveHorizon < kHazeRows) return world.hazeSky[bucket][rowsAboveHorizon < 0 ? 0 : rowsAboveHorizon];
-
-	const int upper = rowsAboveHorizon - kHazeRows;
-	return world.upperSky[upper < kUpperSkyRows ? upper : kUpperSkyRows - 1];
-}
 
 }  // namespace terra
