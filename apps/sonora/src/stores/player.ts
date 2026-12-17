@@ -202,7 +202,7 @@ class PlayerStore extends Store {
     this.textSwap = direction > 0 ? `next-${side}` : `prev-${side}`;
     if (albumChanged) this.artSwap = `swap-${side}`;
     this.show(0);
-    tint.fade(album);
+    tint.select(album);
   }
 
   private queueAlbum(album: number, from: number) {

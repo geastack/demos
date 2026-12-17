@@ -25,7 +25,16 @@
     "targets": {
       "web": true,
       "macos": true,
-      "esp32": true,
+      "esp32": {
+        "boards": {
+          "esp32-s3-touch-amoled-2.06": {
+            "display": { "present": "async", "layerCache": true }
+          },
+          "esp32-s3-m5stack-stopwatch": {
+            "display": { "present": "async", "layerCache": true }
+          }
+        }
+      },
       "stm32": true
     },
     "cssDevicePixelRatio": 1,

@@ -1,5 +1,3 @@
-import { ART_FLOW, ART_NP, ART_SIDE } from "../stores/flow";
-
 // The album art, one literal <img> per album and size (the build embeds each
 // source, so it must be a string literal); only the requested one mounts.
 // Each image fills its box: at its own size it blits 1:1, smaller it scales.
@@ -56,17 +54,6 @@ export function ThumbCover({ album }: { album: number }) {
       {album === 3 ? <img class="cover-img" src="art/thumb-4.png" /> : null}
       {album === 4 ? <img class="cover-img" src="art/thumb-5.png" /> : null}
       {album === 5 ? <img class="cover-img" src="art/thumb-6.png" /> : null}
-    </div>
-  );
-}
-
-/** A cover flow slot: the image size that scales down to the slot's size. */
-export function SlotCover({ album, art }: { album: number; art: number }) {
-  return (
-    <div class="cover">
-      {art === ART_NP ? <NowCover album={album} /> : null}
-      {art === ART_FLOW ? <FlowCover album={album} /> : null}
-      {art === ART_SIDE ? <SideCover album={album} /> : null}
     </div>
   );
 }

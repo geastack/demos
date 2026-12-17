@@ -1,6 +1,5 @@
 import "../styles/browse.css";
 import "../styles/halo.css";
-import { SlotCover } from "../components/covers";
 import { MiniEq } from "../components/mini-eq";
 import {
   FLOW_BIG,
@@ -34,15 +33,22 @@ function click() {
 
 // The centred cover lands from Now Playing; the others fan out from behind it.
 function slotClass(offset: number): string {
+  if (Math.abs(offset) > 2) return "slot";
   if (offset !== 0) return flow.fanning ? `slot slot-in-${offset + 2}` : "slot";
   return flow.entering ? (LAND ? "slot slot-landing" : "slot slot-landing-here") : "slot";
 }
 
 function Dot({ index }: { index: number }) {
   return (
-    <div class="dot-place">
-      {flow.index === index ? <div class="dot dot-on" style={{ backgroundColor: tint.accent }} /> : <div class="dot" />}
-    </div>
+    <div
+      class="dot"
+      style={{
+        left: Math.floor((W - 78) / 2) + index * 12 + (flow.index < index ? 12 : 0),
+        width: flow.index === index ? 18 : 6,
+        backgroundColor: flow.index === index ? tint.accent : "#f8f8f8",
+        opacity: flow.index === index ? 1 : 0.14,
+      }}
+    />
   );
 }
 
@@ -51,16 +57,14 @@ function Dot({ index }: { index: number }) {
 function Badges() {
   return (
     <div
-      class="badges"
-      style={{ left: FLOW_CX - FLOW_BIG / 2, top: FLOW_CY - FLOW_BIG / 2, width: FLOW_BIG, height: FLOW_BIG }}
+      class={flow.sliding ? "badges flow-reveal" : "badges"}
+      style={{ opacity: flow.settled && !flow.entering ? 1 : 0, left: FLOW_CX - FLOW_BIG / 2, top: FLOW_CY - FLOW_BIG / 2, width: FLOW_BIG, height: FLOW_BIG }}
     >
-      {flow.index === player.album ? (
-        <div class="playing-badge">
-          <MiniEq playing={player.playing} />
-          <span class="t-caption c-text">Playing</span>
-        </div>
-      ) : null}
-      <div class="play-badge" style={{ left: FLOW_BIG - 44, top: FLOW_BIG - 44, backgroundColor: tint.accent }}>
+      <div class={flow.settled && !flow.entering && flow.restingAlbum === player.album ? "playing-badge visible-playing" : "playing-badge hidden-playing"}>
+        <MiniEq playing={flow.restingAlbum === player.album && player.playing} />
+        <span class="t-caption c-text">Playing</span>
+      </div>
+      <div class={flow.settled && !flow.entering ? "play-badge visible-play" : "play-badge"} style={{ left: FLOW_BIG - 44, top: FLOW_BIG - 44, backgroundColor: tint.accent }}>
         <img class="play-icon" src="icons/play-small.png" />
       </div>
     </div>
@@ -73,9 +77,30 @@ function Badges() {
 export function BrowseScreen() {
   return (
     <div class="screen" style={{ backgroundColor: tint.bg }}>
-      {flow.settled ? (
-        <div class={`browse-halo halo-${flow.index + 1}`} style={{ left: FLOW_CX - 160, top: FLOW_CY - 160 }} />
-      ) : null}
+      <div
+        class={`browse-halo halo-${flow.restingAlbum + 1}${flow.sliding ? " flow-reveal" : ""}`}
+        style={{ left: FLOW_CX - 160, top: FLOW_CY - 160, opacity: flow.settled ? 1 : 0 }}
+      />
+
+      <div class="stage" style={{ width: W, height: H }}>
+        {flow.slots.map((slot) => (
+          <div
+            class={slotClass(slot.offset)}
+            style={{
+              "--cover-pose": slot.transform,
+              "--cover-dim": slot.dim,
+              left: FLOW_CX - FLOW_BIG / 2,
+              top: FLOW_CY - FLOW_BIG / 2,
+              width: FLOW_BIG,
+              height: FLOW_BIG,
+            }}
+          >
+            <img class={flow.sliding ? "cover-img flow-art flow-slide" : "cover-img flow-art"} src={slot.src} />
+            <div class={flow.sliding ? "slot-veil flow-slide" : "slot-veil"} />
+          </div>
+        ))}
+        <Badges />
+      </div>
 
       <div class="round glass" style={{ left: PAD, top: PAD }} onClick={() => showNow()}>
         <img src="icons/back.png" />
@@ -84,29 +109,10 @@ export function BrowseScreen() {
         Library
       </span>
 
-      <div class="stage" style={{ width: W, height: H }}>
-        {flow.slots.map((slot) => (
-          <div
-            class={slotClass(slot.offset)}
-            style={{
-              display: slot.shown ? "flex" : "none",
-              left: slot.left,
-              top: slot.top,
-              width: slot.size,
-              height: slot.size,
-            }}
-          >
-            <SlotCover album={slot.album} art={slot.art} />
-            <div class="slot-veil" style={{ opacity: slot.dim }} />
-          </div>
-        ))}
-        {flow.settled && !flow.entering ? <Badges /> : null}
-      </div>
-
       <div class="browse-copy" style={{ top: FLOW_COPY_Y, width: W }}>
-        <div class={flow.flip ? "copy copy-a" : "copy copy-b"}>
-          <span class="t-title">{flow.title}</span>
-          <span class="t-body">{flow.meta}</span>
+        <div class="copy">
+          <span class={flow.flip ? "t-title copy-a" : "t-title copy-b"}>{flow.title}</span>
+          <span class={flow.flip ? "t-body copy-a" : "t-body copy-b"}>{flow.meta}</span>
         </div>
       </div>
 

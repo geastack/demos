@@ -102,7 +102,7 @@ not currently available in this repository.
   from the side you skipped toward); a 26-band equaliser; a scrubber you drag
   (the knob grows while held); queue, previous, play/pause, next and volume.
   Play/pause pops its icon and bursts a ring; a new album bounces the art and
-  steps the whole screen to the new tint.
+  fades the screen to the new tint with a CSS transition.
 - **Library** — a cover flow: swipe with momentum, covers grow and brighten
   into the centre, the background re-tints to the centred album. Tap a side
   cover to bring it over, tap the centred one to play it: its cover flies
@@ -111,10 +111,9 @@ not currently available in this repository.
   next five tracks. Tap a row to play it (the rows above it are skipped),
   swipe it left to remove it (the rows below close the gap), or drag its grip
   to move it (the others step aside).
-- **Volume** — drag vertically on the art (or tap the speaker button): a
-  panel slides over the right column with a rolling numeral and a tall pill
-  whose accent fill follows the finger. It slides away 2 s after the last
-  touch. The level persists.
+- **Volume** — swipe from the right margin, drag vertically on the artwork,
+  or tap the speaker button to reveal the panel without changing the level.
+  Lift and drag again to adjust the volume. The level persists.
 - **Play on** — the room chip opens a sheet with three speakers (Living room,
   Kitchen, Bedroom); the playing one dances. Pick another: a dot circles its
   card while the music moves, a check pops, the sheet goes.
@@ -135,17 +134,16 @@ handled by the firmware); send it over USB with
   playing, then the next album, topped up as it drains). Shown values are
   written only when they change: texts once a second, the scrubber once a
   pixel.
-- `src/stores/tint.ts` — the background, accent and muted accent, stepped
-  across in six whole-screen repaints when the album changes.
+- `src/stores/tint.ts` — publishes the selected album palette once. CSS transitions
+  interpolate the background and accent colors over 360 ms.
 - `src/render/spectrum.ts` — the equaliser canvas. Each band follows a
   spectral tilt, two slow wobbles from a sine table and the album's beat
   (kick, snare, hats at its tempo), scaled by its energy; bars rise fast,
   fall slowly, and leave white peak caps. Paused, the bars sink to dots and
   the canvas stops drawing.
-- `src/stores/flow.ts` — the cover flow is one fractional `position`; drag,
-  momentum and an exponential settle move it, and five slots are placed and
-  sized by layout. A slot blits its image 1:1 at rest (144 px centre, 96 px
-  sides) and scales down the next bigger image between, never up.
+- `src/stores/flow.ts` — each album keeps its 192 px cover mounted.
+  Dragging updates CSS translation, scale and dimming. CSS transitions
+  settle the covers after release.
 - `src/stores/queue.ts` — the queue's gestures on five fixed row slots,
   positioned by layout so the list clips them, eased in whole pixels.
 - Shared-element moves are `@keyframes` from the other screen's pose
@@ -157,17 +155,16 @@ handled by the firmware); send it over USB with
 - `public/art/` — the six covers (`scripts/generate.py`, OpenAI
   `gpt-image-1`; it reads `OPENAI_API_KEY` from the environment), resized by
   `npm run art -- <folder>` (`scripts/build-art.mjs`) to the sizes shown
-  (192, 144, 96 and 32 px) with anti-aliased rounded corners, dithered to
-  RGB565. The same script measures each cover's palette (k-means) into
+  (192, 144, 96 and 32 px) and dithered to RGB565. The large covers are
+  square and opaque. Only the 32 px thumbnails have rounded corners.
+  The same script measures each cover's palette (k-means) into
   `src/data/palette.ts` and `src/styles/halo.css`.
 - `npm run icons` renders the Phosphor icons in `icons.config.json`.
 - Albums, artists and tracks are fictional.
 
 ## Not yet
 
-- The cover flow runs at ~27 fps while the covers move (five scaled covers
-  with alpha corners and dimming veils repaint every frame); at rest it is
-  62 fps.
+- Cover flow still falls below 60 fps during swipes on ESP32-S3.
 - The queue shows only the next five tracks (no scrolling).
 
 ## Layouts (one codebase, three screens)

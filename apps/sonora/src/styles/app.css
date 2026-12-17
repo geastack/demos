@@ -27,6 +27,16 @@
   height: 100%;
 }
 
+/* Album palette changes share one timeline, including interrupted swipes. */
+.screen, .play-badge, .mini-bar, .play-disc, .track-fill, .ambient-fill,
+.sheet-glass, .spinner-dot, .joined, .option-on, .volume-base, .volume-bar, .volume-cap {
+  transition: background-color 360ms linear;
+}
+
+.pill-timer, .burst, .spinner, .room-ring {
+  transition: border-color 360ms linear;
+}
+
 .cover {
   width: 100%;
   height: 100%;
