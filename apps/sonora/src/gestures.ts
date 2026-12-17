@@ -6,8 +6,7 @@ const SLOP = 10;
 const CLICK_AFTER_MS = 300; // a click this soon after a handled gesture is its echo
 export const SCRUB_X = COL_X; // the scrubber track's left edge on screen
 
-// Now Playing's art: a tap opens the library, a vertical drag sets the
-// volume (the overlay follows the finger).
+// Now Playing's art: a tap opens the library, a drag reveals volume.
 class ArtGesture {
   private pressed = false;
   private dragging = false;
@@ -25,10 +24,8 @@ class ArtGesture {
 
     if (!this.dragging && Math.abs(y - this.startY) > SLOP) {
       this.dragging = true;
-      volume.grab(this.startY);
+      volume.beginReveal();
     }
-
-    if (this.dragging) volume.drag(y);
   }
 
   /** Ends a gesture; true when it was a tap. */
@@ -37,7 +34,7 @@ class ArtGesture {
 
     this.pressed = false;
     this.handledAt = Date.now();
-    if (this.dragging) volume.release();
+    if (this.dragging) volume.endReveal();
     return !this.dragging;
   }
 

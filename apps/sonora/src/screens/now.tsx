@@ -3,9 +3,11 @@ import "../styles/halo.css";
 import { NowCover } from "../components/covers";
 import { RoomsSheet } from "../components/rooms-sheet";
 import { SleepSheet } from "../components/sleep-sheet";
-import { VolumePanel } from "../components/volume-panel";
+import { VolumePanel, VolumeTouch } from "../components/volume-panel";
 import { artGesture, scrubGesture } from "../gestures";
 import {
+  ART,
+  W,
   ART_X,
   ART_Y,
   COL_W,
@@ -29,7 +31,7 @@ import { showBrowse, showQueue } from "../navigation";
 import { SPECTRUM_H, SPECTRUM_ID, SPECTRUM_W } from "../render/spectrum";
 import { player } from "../stores/player";
 import { rooms } from "../stores/rooms";
-import { BROWSE, QUEUE, ROOMS, SLEEP, shell, VOLUME } from "../stores/shell";
+import { BROWSE, QUEUE, ROOMS, SLEEP, shell } from "../stores/shell";
 import { sleep } from "../stores/sleep";
 import { tint } from "../stores/tint";
 import { volume } from "../stores/volume";
@@ -184,7 +186,15 @@ export function NowScreen() {
         </div>
       )}
 
-      {shell.overlay === VOLUME ? <VolumePanel /> : null}
+      <div
+        class="volume-edge"
+        style={{ left: ART_X + ART, top: TOP_Y + 44, width: W - ART_X - ART, height: SCRUB_Y - TOP_Y - 48 }}
+        onPointerDown={(event) => volume.edgeDown(event.clientX, event.clientY)}
+        onPointerMove={(event) => volume.edgeMove(event.clientX, event.clientY)}
+        onPointerUp={() => volume.edgeUp()}
+      />
+      <VolumePanel />
+      <VolumeTouch />
       {shell.overlay === ROOMS ? <RoomsSheet /> : null}
       {shell.overlay === SLEEP ? <SleepSheet /> : null}
     </div>

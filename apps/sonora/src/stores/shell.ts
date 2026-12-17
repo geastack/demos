@@ -57,7 +57,7 @@ class ShellStore extends Store {
 
       this.closing = false;
       this.overlay = NONE;
-    }, DISMISS_MS);
+    }, this.overlay === VOLUME ? 140 : DISMISS_MS);
   }
 
   poke() {

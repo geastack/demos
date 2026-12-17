@@ -1,3 +1,5 @@
+import { loadAssetImage } from "@geastack/core";
+import { ALBUM_COUNT } from "./data/albums";
 import { spectrum } from "./render/spectrum";
 import { flow } from "./stores/flow";
 import { player } from "./stores/player";
@@ -15,6 +17,17 @@ const ESCAPE_KEY = 27;
 
 export function start() {
   shell.poke();
+  // Decode the same bundled sources the carousel uses, one per boot tick.
+  // Never compete with a gesture once the splash has closed.
+  let nextCover = 0;
+  const warm = setInterval(() => {
+    if (shell.screen !== BOOT || nextCover >= ALBUM_COUNT) {
+      clearInterval(warm);
+      return;
+    }
+    loadAssetImage(`art/np-${nextCover + 1}.png`).decode();
+    nextCover++;
+  }, 95);
   setTimeout(() => {
     if (shell.screen === BOOT) {
       player.toggle();
@@ -26,7 +39,7 @@ export function start() {
 
 export function showNow() {
   player.settle();
-  tint.fade(player.album);
+  tint.select(player.album);
   shell.open(NOW);
   spectrum.attach();
 }

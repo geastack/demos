@@ -84,9 +84,11 @@ class Spectrum {
     const now = Date.now();
     const dt = Math.min(MAX_DT, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    if (player.playing) this.clock = this.clock + dt;
-    this.update(dt, player.playing);
-    this.draw();
+    const playing = player.playing;
+    if (playing) this.clock = this.clock + dt;
+    // Once the last peak has fallen, only a tint change needs a redraw.
+    if (playing || !this.resting) this.update(dt, playing);
+    if (this.ctx) this.draw(this.ctx);
     requestAnimationFrame(() => this.frame(run));
   }
 
@@ -124,10 +126,7 @@ class Spectrum {
     this.resting = !moving;
   }
 
-  private draw() {
-    const ctx = this.ctx;
-    if (!ctx) return;
-
+  private draw(ctx: CanvasRenderingContext2D) {
     const bg = tint.bg;
     if (this.resting && bg === this.drawnBg) return;
 

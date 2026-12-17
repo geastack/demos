@@ -4,37 +4,15 @@
 
 /* ---- Volume ---- */
 
+.volume-edge {
+  position: absolute;
+}
+
 .volume {
+  pointer-events: none;
   position: absolute;
   top: 0;
-}
-
-.volume-in {
-  animation: volume-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.volume-out {
-  animation: volume-out 240ms cubic-bezier(0.6, 0, 0.8, 0.2) both;
-}
-
-@keyframes volume-in {
-  from {
-    transform: translate(248px, 0px);
-  }
-
-  to {
-    transform: translate(0px, 0px);
-  }
-}
-
-@keyframes volume-out {
-  from {
-    transform: translate(0px, 0px);
-  }
-
-  to {
-    transform: translate(248px, 0px);
-  }
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 360ms linear;
 }
 
 .volume-caption {
@@ -57,16 +35,24 @@
   left: 176px;
   width: 56px;
   border-radius: 28px;
-  overflow: hidden;
   background-color: var(--glass-2);
 }
 
-.volume-fill {
+.volume-base, .volume-cap {
   position: absolute;
   left: 0;
   bottom: 0;
   width: 56px;
+  height: 56px;
   border-radius: 28px;
+}
+
+.volume-bar {
+  position: absolute;
+  left: 0;
+  bottom: 28px;
+  width: 56px;
+  transform-origin: 50% 100%;
 }
 
 .volume-icon {

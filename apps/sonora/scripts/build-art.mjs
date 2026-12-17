@@ -1,6 +1,6 @@
 // Resizes the six album covers (1024x1024, made by scripts/generate.py) into
-// public/art at the exact sizes the app shows them, with anti-aliased rounded
-// corners in the alpha plane, dithered to RGB565. It also measures each
+// public/art at the exact sizes the app shows them, dithered to RGB565. Only the
+// small thumbnails need rounded corners. It also measures each
 // cover's palette and writes src/data/palette.ts (a dark background tint, an
 // accent and a muted accent pre-blended over the tint) and src/styles/halo.css
 // (a dithered glow in the cover's own hue that fades out over any tint).
@@ -14,7 +14,7 @@ import sharp from "sharp";
 const COVERS = 6;
 // name: [size, corner radius]. np = Now Playing, flow / side = the cover flow
 // centre and its neighbours at rest, thumb = queue rows and the ambient card.
-const SIZES = { np: [192, 12], flow: [144, 10], side: [96, 8], thumb: [32, 6] };
+const SIZES = { np: [192, 0], flow: [144, 0], side: [96, 0], thumb: [32, 6] };
 const SUPERSAMPLE = 4;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -60,16 +60,17 @@ async function writeCover(file, index, name, size, radius) {
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const mask = cornerMask(size, radius);
-  const out = Buffer.alloc(size * size * 4);
+  const mask = radius ? cornerMask(size, radius) : null;
+  const channels = mask ? 4 : 3;
+  const out = Buffer.alloc(size * size * channels);
   for (let i = 0; i < size * size; i++) {
     const threshold = (BAYER[((Math.floor(i / size) & 3) << 2) | (i % size & 3)] + 0.5) / 16;
-    out[i * 4] = snap(data[i * 3], 5, threshold);
-    out[i * 4 + 1] = snap(data[i * 3 + 1], 6, threshold);
-    out[i * 4 + 2] = snap(data[i * 3 + 2], 5, threshold);
-    out[i * 4 + 3] = mask[i];
+    out[i * channels] = snap(data[i * 3], 5, threshold);
+    out[i * channels + 1] = snap(data[i * 3 + 1], 6, threshold);
+    out[i * channels + 2] = snap(data[i * 3 + 2], 5, threshold);
+    if (mask) out[i * channels + 3] = mask[i];
   }
-  await sharp(out, { raw: { width: size, height: size, channels: 4 } })
+  await sharp(out, { raw: { width: size, height: size, channels } })
     .png({ compressionLevel: 9 })
     .toFile(path.join(outDir, `${name}-${index}.png`));
 }

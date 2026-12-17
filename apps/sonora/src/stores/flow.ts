@@ -10,37 +10,35 @@ export const SMALL = FLOW_SMALL; // its neighbours at rest
 const FAR = FLOW_FAR; // two away, partly off screen
 const NEAR_GAP = FLOW_NEAR_GAP; // centre-to-centre, the centre cover to a neighbour
 const FAR_GAP = FLOW_FAR_GAP; // a neighbour to the next one
-const FLOW_PX = 144; // art/flow-*
-const SIDE_PX = 96; // art/side-*
 const DIM_PER_STEP = 0.36;
 const MAX_DIM = 0.62;
 
-// Which image a slot shows: exact sizes blit 1:1, anything between scales
-// down from the next bigger image (never up).
-export const ART_NP = 0;
-export const ART_FLOW = 1;
-export const ART_SIDE = 2;
+// Every displayed width is an integer. Format its exact CSS ratio once.
+function cssRatios(steps: number): string[] {
+  const values: string[] = [];
+  for (let width = 0; width <= steps; width++) values.push(String(width / steps));
+  return values;
+}
+const scales = cssRatios(BIG);
+const opacity = cssRatios(50);
 
 const TAP_SLOP = 10;
 const CLICK_AFTER_MS = 300; // a click this soon after a handled gesture is its echo
-const SETTLE_MS = 110; // time constant of the exponential settle
+const SETTLE_MS = 330; // matches the cubic ease-out in browse.css
 const FLING_MS = 260; // how far a release velocity carries the covers
 const RUBBER = 0.3; // drag resistance past either end
 const LAST = ALBUM_COUNT - 1;
 const ENTER_MS = 460; // the cover lands from Now Playing
 const FAN_MS = 700; // the neighbours fan out (their entrance classes go after)
 
-// One of the five mounted covers: the centred album and two either side, in
-// paint order (furthest first, so the centred cover draws on top).
+// Each mounted image keeps its album through the entire gesture.
 type Slot = {
   offset: number;
   album: number;
-  art: number;
-  shown: boolean;
-  left: number;
-  top: number;
-  size: number;
-  dim: number;
+  src: string;
+  transform: string;
+  dim: string;
+  outside: number;
 };
 
 function clamp(index: number): number {
@@ -66,20 +64,19 @@ function sizeAt(offset: number): number {
   return SMALL + (FAR - SMALL) * Math.min(1, away - 1);
 }
 
-// The cover flow. `position` is the fractional album index at the centre;
-// dragging, the momentum flick and the settle all move that one number and
-// the slots follow it. Covers are sized by layout (each <img> fills its
-// slot), so nothing is ever rotated.
+// Drag samples update the pose directly. CSS interpolates to the release pose.
 class FlowStore extends Store {
-  // Spelled out: a field computed with .map() does not lower to native code.
   slots: Slot[] = [
-    { offset: -2, album: 0, art: ART_SIDE, shown: false, left: 0, top: 0, size: FAR, dim: 0 },
-    { offset: 2, album: 0, art: ART_SIDE, shown: false, left: 0, top: 0, size: FAR, dim: 0 },
-    { offset: -1, album: 0, art: ART_SIDE, shown: false, left: 0, top: 0, size: SMALL, dim: 0 },
-    { offset: 1, album: 0, art: ART_SIDE, shown: false, left: 0, top: 0, size: SMALL, dim: 0 },
-    { offset: 0, album: 0, art: ART_FLOW, shown: false, left: 0, top: 0, size: BIG, dim: 0 },
+    { offset: 0, album: 0, src: "art/np-1.png", transform: "translate(-1000px, 0px)", dim: "0", outside: 0 },
+    { offset: 1, album: 1, src: "art/np-2.png", transform: "translate(-1000px, 0px)", dim: "0", outside: 0 },
+    { offset: 2, album: 2, src: "art/np-3.png", transform: "translate(-1000px, 0px)", dim: "0", outside: 0 },
+    { offset: 3, album: 3, src: "art/np-4.png", transform: "translate(-1000px, 0px)", dim: "0", outside: 0 },
+    { offset: 4, album: 4, src: "art/np-5.png", transform: "translate(-1000px, 0px)", dim: "0", outside: 0 },
+    { offset: 5, album: 5, src: "art/np-6.png", transform: "translate(-1000px, 0px)", dim: "0", outside: 0 },
   ];
+  sliding = false;
   index = 0;
+  restingAlbum = 0;
   title = ALBUMS[0].title;
   meta = "";
   // At rest on a whole album: the play badge and the copy show.
@@ -96,20 +93,25 @@ class FlowStore extends Store {
   private target = 0;
   private dragging = false;
   private startX = 0;
+  private tapCandidate = false;
   private startPosition = 0;
   private lastX = 0;
+  private sampleX = 0;
   private lastTime = 0;
   private velocity = 0; // px per ms
-  private lastFrame = 0;
+  private slideStart = 0;
+  private slideFrom = 0;
+  private previewTimer = 0;
   private handledAt = 0;
-  private loop = 0; // bumps to cancel a running settle
 
   /** Opens on an album; `fromNow` lands its cover from the Now Playing pose. */
   enter(album: number, fromNow: boolean) {
-    this.loop = this.loop + 1;
+    this.sliding = false;
+    for (const slot of this.slots) slot.offset = slot.album - album;
     this.position = album;
     this.target = album;
     this.dragging = false;
+    this.restingAlbum = album;
     this.settled = true;
     this.entering = fromNow;
     this.fanning = fromNow;
@@ -124,11 +126,20 @@ class FlowStore extends Store {
   }
 
   down(x: number) {
-    this.loop = this.loop + 1;
+    if (this.sliding) {
+      // Only sample the easing curve when a new finger interrupts CSS.
+      const remaining = Math.max(0, 1 - (Date.now() - this.slideStart) / SETTLE_MS);
+      this.position = this.target + (this.slideFrom - this.target) * remaining * remaining * remaining;
+      this.settled = remaining === 0;
+      this.sliding = false;
+      this.layout();
+    }
+    this.tapCandidate = this.settled;
     this.dragging = true;
     this.startX = x;
     this.startPosition = this.position;
     this.lastX = x;
+    this.sampleX = x;
     this.lastTime = Date.now();
     this.velocity = 0;
   }
@@ -137,11 +148,20 @@ class FlowStore extends Store {
     if (!this.dragging) return;
 
     const now = Date.now();
-    const sample = (x - this.lastX) / Math.max(1, now - this.lastTime);
-    this.velocity = 0.6 * this.velocity + 0.4 * sample;
+    // Several queued events may arrive in the same millisecond. Track
+    // every pose, but measure velocity over the entire burst.
+    const elapsed = now - this.lastTime;
+    if (elapsed >= 8) {
+      const sample = (x - this.sampleX) / elapsed;
+      this.velocity = elapsed > 80 ? sample : 0.6 * this.velocity + 0.4 * sample;
+      this.sampleX = x;
+      this.lastTime = now;
+    }
     this.lastX = x;
-    this.lastTime = now;
-    if (Math.abs(x - this.startX) < TAP_SLOP && this.settled) return;
+    // Track the first movement without waiting for the tap decision.
+    const distance = Math.abs(x - this.startX);
+    if (distance >= TAP_SLOP) this.tapCandidate = false;
+    if (distance < 2 && this.settled) return;
 
     this.settled = false;
     this.position = rubberBand(this.startPosition - (x - this.startX) / NEAR_GAP);
@@ -154,8 +174,21 @@ class FlowStore extends Store {
 
     this.dragging = false;
     this.handledAt = Date.now();
-    if (Math.abs(this.lastX - this.startX) < TAP_SLOP) return this.tap(this.startX);
+    if (this.tapCandidate) {
+      if (!this.settled) {
+        this.position = this.startPosition;
+        this.layout();
+        this.settled = true;
+        tint.select(this.index);
+      }
+      return this.tap(this.startX);
+    }
+    if (Math.abs(this.lastX - this.startX) < TAP_SLOP) {
+      this.settle(clamp(Math.round(this.position)));
+      return -1;
+    }
 
+    if (this.handledAt - this.lastTime > 80) this.velocity = 0;
     const flung = this.position - (this.velocity * FLING_MS) / NEAR_GAP;
     this.settle(clamp(Math.round(flung)));
     return -1;
@@ -194,29 +227,16 @@ class FlowStore extends Store {
   private settle(target: number) {
     this.target = target;
     this.settled = false;
-    this.loop = this.loop + 1;
-    this.lastFrame = Date.now();
-    const loop = this.loop;
-    requestAnimationFrame(() => this.step(loop));
-  }
-
-  private step(loop: number) {
-    if (loop !== this.loop) return;
-
-    const now = Date.now();
-    const dt = Math.min(48, now - this.lastFrame);
-    this.lastFrame = now;
-    const delta = this.target - this.position;
-    const done = Math.abs(delta) < 0.004;
-    this.position = done ? this.target : this.position + delta * (1 - Math.exp(-dt / SETTLE_MS));
+    this.slideFrom = this.position;
+    this.slideStart = Date.now();
+    this.sliding = true;
+    this.position = target;
     this.layout();
-    if (!done) {
-      requestAnimationFrame(() => this.step(loop));
-      return;
-    }
-
+    tint.select(target);
+    this.restingAlbum = this.index;
+    // CSS delays the reveal. Leave the transition in place until the next
+    // pointer down, which can interrupt it at the current pose.
     this.settled = true;
-    tint.fade(this.index);
   }
 
   // Fields are written only when they change.
@@ -224,33 +244,41 @@ class FlowStore extends Store {
     const base = clamp(Math.round(this.position));
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
-      const album = base + slot.offset;
-      const shown = album >= 0 && album <= LAST;
-      if (shown !== slot.shown) slot.shown = shown;
-      if (!shown) continue;
-
+      const album = slot.album;
       const offset = album - this.position;
       const size = Math.round(sizeAt(offset));
       const left = Math.round(centreX(offset) - size / 2);
-      const top = Math.round(CENTER_Y - size / 2);
-      const dim = Math.round(Math.min(MAX_DIM, Math.abs(offset) * DIM_PER_STEP) * 50) / 50;
-      const art = this.artFor(size, slot.offset === 0);
-      if (album !== slot.album) slot.album = album;
-      if (art !== slot.art) slot.art = art;
-      if (size !== slot.size) slot.size = size;
-      if (left !== slot.left) slot.left = left;
-      if (top !== slot.top) slot.top = top;
+      // Keep the last fully clipped pose until the image re-enters.
+      // Publish every endpoint on release so transitions start in order.
+      const outside = left + size < -2 ? -1 : left > CENTER_X * 2 + 2 ? 1 : 0;
+      if (this.dragging && !this.fanning && outside !== 0 && slot.outside === outside) continue;
+      if (slot.outside !== outside) slot.outside = outside;
+      const dim = opacity[Math.round(Math.min(MAX_DIM, Math.abs(offset) * DIM_PER_STEP) * 50)];
+      // Fixed layout box. Translate its centre, then scale about that centre.
+      const dx = left + size / 2 - CENTER_X;
+      const transform = `translateX(${dx}px) scale(${scales[size]})`;
+      if (slot.transform !== transform) slot.transform = transform;
       if (dim !== slot.dim) slot.dim = dim;
     }
 
-    if (base !== this.index) this.select(base);
+    if (base === this.index) return;
+    if (!this.dragging) {
+      this.select(base);
+    } else if (!this.previewTimer) {
+      // Passing a cover shouldn't lay out a new caption during a swipe.
+      // Keep at most one timer and sample the current pose when motion stops.
+      this.previewTimer = setTimeout(() => this.preview(), 80);
+    }
   }
 
-  private artFor(size: number, centre: boolean): number {
-    if (centre && this.entering) return ART_NP;
-    if (size <= SIDE_PX) return ART_SIDE;
-    if (size <= FLOW_PX) return ART_FLOW;
-    return ART_NP;
+  private preview() {
+    this.previewTimer = 0;
+    if (!this.dragging) return;
+    const base = clamp(Math.round(this.position));
+    if (base === this.index) return;
+    const remaining = 80 - (Date.now() - this.lastTime);
+    if (remaining > 0) this.previewTimer = setTimeout(() => this.preview(), remaining);
+    else this.select(base);
   }
 
   private select(index: number) {
@@ -258,7 +286,8 @@ class FlowStore extends Store {
     this.index = index;
     this.title = album.title;
     this.meta = `${album.artist} · ${album.year} · ${album.tracks.length} tracks`;
-    this.flip = !this.flip;
+    // A paused preview is already visible when released.
+    if (!this.dragging) this.flip = !this.flip;
   }
 }
 
