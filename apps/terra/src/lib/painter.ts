@@ -83,13 +83,13 @@ export class HudPainter {
   // Ink centres per font, taken once: fillText anchors the line box's top.
   private measure() {
     this.setFont(MONO_12);
-    this.monoAdvance = this.ctx.measureText("0");
+    this.monoAdvance = this.ctx.measureText("0").width;
     this.monoCentre = this.ctx.measureTextInkCenter("0");
     this.setFont(MONO_16);
     this.valueCentre = this.ctx.measureTextInkCenter("0");
     this.setFont(LABEL_12);
-    for (let i = 0; i < MARKS.length; i++) this.markWidths.push(this.ctx.measureText(MARKS[i]));
-    for (let i = 0; i < PLACES.length; i++) this.chipWidths.push(this.ctx.measureText(PLACES[i].name));
+    for (let i = 0; i < MARKS.length; i++) this.markWidths.push(this.ctx.measureText(MARKS[i]).width);
+    for (let i = 0; i < PLACES.length; i++) this.chipWidths.push(this.ctx.measureText(PLACES[i].name).width);
     this.labelCentre = this.ctx.measureTextInkCenter("A");
     this.setFont(TITLE_24);
     this.titleCentre = this.ctx.measureTextInkCenter("A");
@@ -163,8 +163,8 @@ export class HudPainter {
 
     this.setFont(MONO_16);
     this.setFill(WHITE);
-    this.text(hud.altitude, valueRight - this.ctx.measureText(hud.altitude), altitudeRow, this.valueCentre);
-    this.text(hud.speed, valueRight - this.ctx.measureText(hud.speed), speedRow, this.valueCentre);
+    this.text(hud.altitude, valueRight - this.ctx.measureText(hud.altitude).width, altitudeRow, this.valueCentre);
+    this.text(hud.speed, valueRight - this.ctx.measureText(hud.speed).width, speedRow, this.valueCentre);
   }
 
   // White names on the dark chips, then the ink name on the active one:
@@ -196,7 +196,7 @@ export class HudPainter {
     this.setFill(WHITE);
     this.text(
       place.title,
-      centre - this.ctx.measureText(place.title) / 2,
+      centre - this.ctx.measureText(place.title).width / 2,
       TITLE.y + TITLE_ROW_NAME + offset,
       this.titleCentre,
     );
@@ -206,7 +206,7 @@ export class HudPainter {
     const coordinates = place.coordinates;
     this.text(
       coordinates,
-      centre - this.ctx.measureText(coordinates) / 2,
+      centre - this.ctx.measureText(coordinates).width / 2,
       TITLE.y + TITLE_ROW_COORDINATES + offset,
       this.monoCentre,
     );

@@ -89,13 +89,13 @@ export class ChromePainter {
     this.wordmarkCentre = this.ctx.measureTextInkCenter("R");
     this.setFont(LABEL_FONT);
     this.labelCentre = this.ctx.measureTextInkCenter("A");
-    this.hintWidth = this.ctx.measureText(HINT);
+    this.hintWidth = this.ctx.measureText(HINT).width;
   }
 
   private label(segment: number) {
     const name = MODE_NAMES[segment];
     const centre = PILL_LEFT + INSET + SEGMENT * segment + SEGMENT / 2;
-    this.text(name, centre - this.ctx.measureText(name) / 2, PILL_CENTRE_Y, this.labelCentre);
+    this.text(name, centre - this.ctx.measureText(name).width / 2, PILL_CENTRE_Y, this.labelCentre);
   }
 
   // Opaque, so the rectangle and the two end discs may overlap.
