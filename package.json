@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "check": "npm run check --workspaces --if-present && biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "test": "npm run test --workspaces --if-present"
   },
   "dependencies": {
     "@geajs/core": "^1.5.1",
