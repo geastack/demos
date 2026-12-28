@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "icons": "node ../../shared/scripts/build-icons.mjs"
+    "icons": "node ../../shared/scripts/build-icons.mjs",
+    "test": "node scripts/test-rings.mjs"
   },
   "dependencies": {
     "@demos/shared": "*",

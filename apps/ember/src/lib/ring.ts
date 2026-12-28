@@ -3,14 +3,10 @@
 // a cream tip dot, and a warm radial glow inside the ring whose strength can
 // change every frame (the oven "breathing").
 //
-// The design follows velo's speed ring: every band pixel's static layers are
-// built once (over a few frames, integer maths and lookup tables) and sorted
-// by angle, so any arc is one contiguous run. A frame repaints only the arc
-// between the old and the new tip:
-//   - well behind the tip, the settled fill is one stored RGBA word;
-//   - well past it, the bare track is another;
-//   - near the tip every layer is blended, with the round cap, its glow and
-//     the dot looked up by the squared distance to the tip.
+// Sort band pixels by angle so each frame repaints just the changed arc.
+// Both rings coexist with the recipe photos and the active canvas on GeaOS.
+// Store only position, angle and three packed blend weights per pixel.
+// Positions give the tip distance, and each bucket shares one gradient colour.
 // The inner glow is a list of pixels with a radial weight and a dither value.
 
 const DEG = Math.PI / 180;
@@ -97,36 +93,16 @@ function bucketOf(deg: number): number {
   return Math.min(Math.max(Math.floor(deg - BAND_MIN_DEG), 0), BUCKETS - 1);
 }
 
-// Per band pixel, in angle order: position, angle (1/100 degree), centre in
-// 1/8 px, the static blend weights (0..256), the fill colour, and the two
-// settled words.
+// Each weight is 0..256 inclusive and needs nine bits.
 class Band {
   readonly pos: Uint16Array;
   readonly centiDeg: Int16Array;
-  readonly subX: Int16Array;
-  readonly subY: Int16Array;
-  readonly track: Uint16Array;
-  readonly fill: Uint16Array;
-  readonly glow: Uint16Array;
-  readonly red: Uint8Array;
-  readonly green: Uint8Array;
-  readonly blue: Uint8Array;
-  readonly lit: Uint32Array;
-  readonly bare: Uint32Array;
+  readonly weights: Uint32Array;
 
   constructor(count: number) {
     this.pos = new Uint16Array(count);
     this.centiDeg = new Int16Array(count);
-    this.subX = new Int16Array(count);
-    this.subY = new Int16Array(count);
-    this.track = new Uint16Array(count);
-    this.fill = new Uint16Array(count);
-    this.glow = new Uint16Array(count);
-    this.red = new Uint8Array(count);
-    this.green = new Uint8Array(count);
-    this.blue = new Uint8Array(count);
-    this.lit = new Uint32Array(count);
-    this.bare = new Uint32Array(count);
+    this.weights = new Uint32Array(count);
   }
 }
 
@@ -254,16 +230,14 @@ export class Ring {
     const last = bucketOf(to);
     const tipFirst = bucketOf(sweep - reach);
     const tipLast = bucketOf(sweep + reach);
-    const starts = this.bucketStart;
-    if (first < tipFirst) this.paintStored(pixels, starts[first], starts[Math.min(last, tipFirst - 1) + 1], true);
-    if (last > tipLast) this.paintStored(pixels, starts[Math.max(first, tipLast + 1)], starts[last + 1], false);
-    const tipFrom = Math.max(first, tipFirst);
-    const tipTo = Math.min(last, tipLast);
-    if (tipFrom <= tipTo) this.paintTip(pixels, starts[tipFrom], starts[tipTo + 1], sweep);
+    const tipX = this.capX(sweep) & 4095;
+    const tipY = this.capY(sweep) & 4095;
+    const sweepCenti = Math.round(sweep * 100) | 0;
 
     let top = this.size - 1;
     let bottom = 0;
     for (let bucket = first; bucket <= last; bucket++) {
+      this.paintBucket(pixels, bucket, sweepCenti, tipX, tipY, tipFirst, tipLast);
       top = Math.min(top, this.bucketTop[bucket]);
       bottom = Math.max(bottom, this.bucketBottom[bucket]);
     }
@@ -282,9 +256,9 @@ export class Ring {
     for (let k = 0; k < count; k++) {
       const w = (weights[k] * strength) >> 8;
       const d = dither[k];
-      const r = (BG_R + (((INNER_R - BG_R) * w) >> 8) + (d >> 1));
-      const g = (BG_G + (((INNER_G - BG_G) * w) >> 8) + (d >> 2));
-      const b = (BG_B + (((INNER_B - BG_B) * w) >> 8) + (d >> 1));
+      const r = BG_R + (((INNER_R - BG_R) * w) >> 8) + (d >> 1);
+      const g = BG_G + (((INNER_G - BG_G) * w) >> 8) + (d >> 2);
+      const b = BG_B + (((INNER_B - BG_B) * w) >> 8) + (d >> 1);
       out[pos[k] & 65535] = rgba(r, g, b);
     }
     this.top = Math.max(0, Math.floor(this.center - this.innerRadius));
@@ -301,50 +275,51 @@ export class Ring {
     return Math.round((this.center + this.radius * Math.sin((START_DEG + deg) * DEG)) * SUB);
   }
 
-  // Behind the tip the settled fill, past it the bare track: one word each.
-  private paintStored(pixels: Uint32Array, first: number, end: number, lit: boolean) {
-    const out = pixels;
-    const pos = this.band.pos;
-    const words = lit ? this.band.lit : this.band.bare;
-    for (let k = first; k < end; k++) out[pos[k] & 65535] = words[k];
-  }
-
-  // Around the tip every layer is blended: track, glow, fill, dot. Past the
-  // tip the stroke is its round cap, found by squared distance to the tip.
-  private paintTip(pixels: Uint32Array, first: number, end: number, sweep: number) {
-    const tipX = this.capX(sweep) & 4095;
-    const tipY = this.capY(sweep) & 4095;
-    const sweepCenti = Math.round(sweep * 100) | 0;
-
+  private paintBucket(
+    pixels: Uint32Array,
+    bucket: number,
+    sweepCenti: number,
+    tipX: number,
+    tipY: number,
+    tipFirst: number,
+    tipLast: number,
+  ) {
+    const first = this.bucketStart[bucket];
+    const end = this.bucketStart[bucket + 1];
+    const near = bucket >= tipFirst && bucket <= tipLast;
+    const bare = bucket > tipLast;
+    const size = this.size | 0;
+    const fr = this.bucketRed[bucket];
+    const fg = this.bucketGreen[bucket];
+    const fb = this.bucketBlue[bucket];
     const out = pixels;
     const band = this.band;
     const pos = band.pos;
     const centiDeg = band.centiDeg;
-    const subX = band.subX;
-    const subY = band.subY;
-    const track = band.track;
-    const fill = band.fill;
-    const glow = band.glow;
-    const red = band.red;
-    const green = band.green;
-    const blue = band.blue;
+    const weights = band.weights;
     const capFill = this.capFill;
     const capGlow = this.capGlow;
     const capDot = this.capDot;
 
     for (let k = first; k < end; k++) {
-      const ex = subX[k] - tipX;
-      const ey = subY[k] - tipY;
-      const reach = ex * ex + ey * ey;
-      const d2 = reach < 16384 ? reach : 16383;
-      const past = centiDeg[k] > sweepCenti;
-      const fillWeight = past ? capFill[d2 & 16383] : fill[k];
-      const glowWeight = past ? capGlow[d2 & 16383] : glow[k];
-      const dotWeight = capDot[d2 & 16383];
-      const trackWeight = track[k];
-      const fr = red[k];
-      const fg = green[k];
-      const fb = blue[k];
+      const packed = weights[k];
+      const trackWeight = packed & 511;
+      let fillWeight = bare ? 0 : (packed >> 9) & 511;
+      let glowWeight = bare ? 0 : (packed >> 18) & 511;
+      let dotWeight = 0;
+      if (near) {
+        const p = pos[k];
+        const y = Math.floor(p / size);
+        const ex = (2 * (p - y * size) + 1) * 4 - tipX;
+        const ey = (2 * y + 1) * 4 - tipY;
+        const reach = ex * ex + ey * ey;
+        const d2 = reach < CAP_TABLE ? reach : CAP_TABLE - 1;
+        if (centiDeg[k] > sweepCenti) {
+          fillWeight = capFill[d2];
+          glowWeight = capGlow[d2];
+        }
+        dotWeight = capDot[d2];
+      }
 
       const r0 = BG_R + (((TRACK_R - BG_R) * trackWeight) >> 8);
       const r1 = r0 + (((fr - r0) * glowWeight) >> 8);
@@ -586,25 +561,13 @@ export class Ring {
     return end === count;
   }
 
-  // Every band pixel's static layers, a few buckets a step: its centre in
-  // 1/8 px, the track, fill and glow weights (radial along the sweep, round
-  // caps past its ends), the bucket's gradient colour, and the two settled
-  // words, lit (track, glow and fill) and bare (track only).
+  // Static coverage of the track, fill and halo, including the round caps.
   private buildLayers(): boolean {
     const size = this.size | 0;
     const band = this.band;
     const pos = band.pos;
     const centiDeg = band.centiDeg;
-    const subX = band.subX;
-    const subY = band.subY;
-    const track = band.track;
-    const fill = band.fill;
-    const glow = band.glow;
-    const red = band.red;
-    const green = band.green;
-    const blue = band.blue;
-    const lit = band.lit;
-    const bare = band.bare;
+    const weights = band.weights;
     const radial = this.sortedRadial;
     const radialCover = this.radialCover;
     const radialGlow = this.radialGlow;
@@ -619,9 +582,6 @@ export class Ring {
     const from = this.cursor | 0;
     const last = Math.min(from + BUCKETS_PER_STEP, BUCKETS) | 0;
     for (let bucket = from; bucket < last; bucket++) {
-      const fr = this.bucketRed[bucket];
-      const fg = this.bucketGreen[bucket];
-      const fb = this.bucketBlue[bucket];
       const first = starts[bucket];
       const end = starts[bucket + 1];
       for (let k = first; k < end; k++) {
@@ -640,27 +600,7 @@ export class Ring {
         const tw = capped ? capFill[d2] : cover;
         const fw = capped && atStart ? capFill[d2] : cover;
         const gw = capped && atStart ? capGlow[d2] : glowWeight;
-        subX[k] = sx;
-        subY[k] = sy;
-        track[k] = tw;
-        fill[k] = fw;
-        glow[k] = gw;
-        red[k] = fr;
-        green[k] = fg;
-        blue[k] = fb;
-
-        const r0 = BG_R + (((TRACK_R - BG_R) * tw) >> 8);
-        const g0 = BG_G + (((TRACK_G - BG_G) * tw) >> 8);
-        const b0 = BG_B + (((TRACK_B - BG_B) * tw) >> 8);
-        bare[k] = rgba(r0, g0, b0);
-
-        const r1 = r0 + (((fr - r0) * gw) >> 8);
-        const g1 = g0 + (((fg - g0) * gw) >> 8);
-        const b1 = b0 + (((fb - b0) * gw) >> 8);
-        const r = r1 + (((fr - r1) * fw) >> 8);
-        const g = g1 + (((fg - g1) * fw) >> 8);
-        const b = b1 + (((fb - b1) * fw) >> 8);
-        lit[k] = rgba(r, g, b);
+        weights[k] = tw | (fw << 9) | (gw << 18);
       }
     }
     this.cursor = last;
@@ -679,7 +619,6 @@ export class Ring {
     return true;
   }
 }
-
 
 // ImageData stores R, G, B and A in successive bytes.
 function rgba(r: number, g: number, b: number): number {
