@@ -38,6 +38,9 @@ export class RingView {
   detach() {
     this.session = this.session + 1;
     this.ctx = null;
+    // ImageData holds both the RGBA bytes and a native display buffer.
+    // The next attachment repaints every pixel, so neither needs to stay live.
+    this.image = null;
   }
 
   // Draws the ring filled to `sweep` degrees with the inner glow at `level`

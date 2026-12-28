@@ -3,7 +3,7 @@ import { clock } from "./stores/clock";
 import { cook } from "./stores/cook";
 import { manual } from "./stores/manual";
 import { recipe } from "./stores/recipe";
-import { buildRings } from "./stores/rings";
+import { arcView, buildRings } from "./stores/rings";
 import { BOOT, COOK, DETAIL, IDLE, MANUAL, PREHEAT, READY, RECIPES, shell } from "./stores/shell";
 
 const BOOT_MS = 2600;
@@ -25,6 +25,7 @@ export function start() {
 }
 
 export function showRecipes() {
+  if (shell.screen === MANUAL) arcView.detach();
   carousel.enter();
   shell.open(RECIPES);
 }
@@ -73,5 +74,8 @@ export function back(keyCode: number) {
 function checkIdle() {
   const screen = shell.screen;
   const idles = screen === RECIPES || screen === DETAIL || screen === MANUAL;
-  if (idles && shell.quietFor() > IDLE_MS) shell.open(IDLE);
+  if (idles && shell.quietFor() > IDLE_MS) {
+    if (screen === MANUAL) arcView.detach();
+    shell.open(IDLE);
+  }
 }

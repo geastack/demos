@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { Ring } from "../src/lib/ring.ts";
+import { RingView } from "../src/lib/ring-view.ts";
 
 // Reference frames from the original renderer, including both ends, a
 // fractional tip, a full sweep and a backwards jump on the 410x502 panel.
@@ -16,6 +17,21 @@ function tableBytes(object) {
 }
 
 let retained = 0;
+const framesPending = [];
+globalThis.requestAnimationFrame = (fn) => framesPending.push(fn);
+let allocations = 0;
+let uploads = 0;
+const ctx = {
+  createImageData(width, height) {
+    allocations++;
+    return { data: new Uint8ClampedArray(width * height * 4) };
+  },
+  beginBatch() {},
+  putImageData() { uploads++; },
+  endBatch() {},
+};
+globalThis.document = { getElementById: () => ({ getContext: () => ctx }) };
+
 for (const [size, timer, expected] of cases) {
   const scale = size / (timer ? 176 : 216);
   const ring = new Ring({
@@ -38,6 +54,26 @@ for (const [size, timer, expected] of cases) {
     frames.update(pixels);
   }
   assert.equal(frames.digest("hex"), expected);
+
+  // A stale frame must not recreate a detached surface. Reopening at the
+  // same position still needs one full repaint into a new image.
+  const view = new RingView(ring, timer ? "timer" : "arc");
+  const before = allocations;
+  view.attach();
+  view.detach();
+  framesPending.shift()();
+  assert.equal(allocations, before);
+  for (let session = 1; session <= 2; session++) {
+    view.attach();
+    framesPending.shift()();
+    view.show(90, 127);
+    view.show(90, 127);
+    assert.equal(allocations, before + session);
+    assert.equal(uploads, allocations);
+    assert.equal(tableBytes(view) - tableBytes(ring), size * size * 4);
+    view.detach();
+    assert.equal(tableBytes(view), tableBytes(ring), "detached view retained a canvas image");
+  }
 }
 // The previous 1.28 MiB left too little room for the Preheat canvas.
 assert(retained <= 700 * 1024, `AMOLED ring tables retained ${retained} bytes`);

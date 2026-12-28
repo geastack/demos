@@ -337,8 +337,7 @@ class CookStore extends Store {
   }
 
   private ready() {
-    this.run = this.run + 1;
-    this.phase = DONE;
+    this.stop();
     const recipe = RECIPES[this.dish];
     this.summaryText = this.manual
       ? `${this.name} · ${this.totalText}`
