@@ -9,6 +9,9 @@
     "shared"
   ],
   "scripts": {
+    "ci:test": "npm test && node --test apps/neon/cadence.test.mjs",
+    "ci:firmware": "cd apps/axel && gea build --board \"$GEA_TEST_BOARD\" --app axel --boards-config \"$GEA_TEST_BOARDS\"",
+    "ci:device": "node apps/neon/test-cadence.mjs \"$GEA_RELEASE_BOARD\"",
     "check": "npm run check --workspaces --if-present && biome check",
     "format": "biome format --write",
     "test": "npm run test --workspaces --if-present"
