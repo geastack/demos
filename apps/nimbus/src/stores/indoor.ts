@@ -33,6 +33,7 @@ class IndoorStore {
 
   private sample() {
     this.uptime = `Up ${hms((Date.now() - this.bootedAt) * 0.001)}`;
+    if (typeof boardSupply !== "function" || typeof boardTemperature !== "function") return;
     const volts = boardSupply();
     // NaN where the chip cannot measure its supply: the row stays hidden.
     if (!Number.isNaN(volts)) this.volts = `${volts.toFixed(2)} V supply`;

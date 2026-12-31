@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@demos/shared": "*",
-    "@geastack/core": "^0.1.96"
+    "@geastack/core": "^0.1.104"
   },
   "gea": {
     "id": "tactile",

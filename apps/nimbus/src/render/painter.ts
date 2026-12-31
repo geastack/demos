@@ -1,6 +1,6 @@
 import type { CanvasRenderingContext2D, GeaEmbeddedImage, ImageData } from "@geastack/core";
 
-import { W, H } from "../layout";
+import { H, W } from "../layout";
 
 // Compare the visible sky sprites in paint order. Track both the old and new
 // bounds, including sprites leaving the screen. A full pass seeds the next
@@ -27,7 +27,7 @@ export class Painter {
 
   begin(full: boolean) {
     if (!this.incremental) {
-      surfaceSetAsyncPresent(false);
+      if (typeof surfaceSetAsyncPresent === "function") surfaceSetAsyncPresent(false);
       this.incremental = true;
     }
     this.measuring = true;
@@ -95,7 +95,7 @@ export class Painter {
 
   fullFrame(batch: boolean) {
     if (this.incremental) {
-      surfaceSetAsyncPresent(true);
+      if (typeof surfaceSetAsyncPresent === "function") surfaceSetAsyncPresent(true);
       this.incremental = false;
     }
     this.valid = false;
@@ -111,6 +111,7 @@ export class Painter {
 
   constructor(ctx: CanvasRenderingContext2D) {
     this.ctx = ctx;
+    ctx.textBaseline = "top";
   }
 
   /** Presents the frame drawn since the last flush. */
@@ -153,19 +154,22 @@ export class Painter {
       return;
     }
     this.setAlpha(alpha);
-    this.ctx.fillCircle(x, y, radius, color);
-    this.fill = color; // a string colour becomes the fill style
+    this.setFill(color);
+    this.ctx.beginPath();
+    this.ctx.arc(x, y, radius, 0, Math.PI * 2);
+    this.ctx.fill();
   }
 
-  image(image: GeaEmbeddedImage, x: number, y: number, alpha: number, id = 0) {
+  image(image: GeaEmbeddedImage, x: number, y: number, alpha: number, id = 0, width = 0, height = 0) {
     if (alpha < 0.01) return;
 
     if (this.measuring) {
-      this.track(Math.round(x), Math.round(y), image.width, image.height, id, alpha);
+      this.track(Math.round(x), Math.round(y), width || image.width, height || image.height, id, alpha);
       return;
     }
     this.setAlpha(alpha);
-    this.ctx.drawImage(image, Math.round(x), Math.round(y));
+    if (width > 0) this.ctx.drawImage(image, Math.round(x), Math.round(y), width, height);
+    else this.ctx.drawImage(image, Math.round(x), Math.round(y));
   }
 
   /** Copies part of an RGBA image (opaque, no blending) to (x + sx, y + sy). */
@@ -185,7 +189,7 @@ export class Painter {
 
   width(text: string, font: string): number {
     this.setFont(font);
-    return this.ctx.measureText(text);
+    return this.ctx.measureText(text).width;
   }
 
   /** The offset from a text's top to the middle of its ink. */

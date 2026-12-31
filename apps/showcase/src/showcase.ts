@@ -17,7 +17,6 @@ import { resetApp as resetSonora } from "./apps/sonora/reset";
 import { clock } from "./apps/sonora/stores/clock";
 import { player } from "./apps/sonora/stores/player";
 import { sleep } from "./apps/sonora/stores/sleep";
-import { tint } from "./apps/sonora/stores/tint";
 import { volume } from "./apps/sonora/stores/volume";
 import { start as startWander } from "./apps/wander/navigation";
 import { resetApp as resetWander } from "./apps/wander/reset";
@@ -53,7 +52,7 @@ export const showcase = new ShowcaseStore();
 const resets = [resetNeon, resetEmber, resetSonora, resetWander, resetNimbus];
 let switching = false;
 let pressedAt = 0;
-let button: Gpio | null = null;
+let _button: Gpio | null = null;
 
 export function key(keyCode: number) {
   if (keyCode === TAB_KEY) next();
@@ -69,7 +68,7 @@ function next() {
   showcase.current = NONE;
   // A frame later the old app's nodes are gone.
   requestAnimationFrame(() => {
-    showcaseDisposeImages();
+    if (typeof showcaseDisposeImages === "function") showcaseDisposeImages();
     resets[from]();
     load(to);
     showcase.current = to;
@@ -85,19 +84,18 @@ function unload(app: number) {
   if (app === NEON) {
     game.stop();
     // gea3d paints the scene as the display's underlay; take it off.
-    showcaseClearUnderlay();
+    if (typeof showcaseClearUnderlay === "function") showcaseClearUnderlay();
   }
 }
 
 // Before mount: the app's display settings and its own index.tsx steps (each
 // app sets up its stores before its first render).
 function load(app: number) {
-  showcaseAsyncPresent(app === NIMBUS);
+  if (typeof showcaseAsyncPresent === "function") showcaseAsyncPresent(app === NIMBUS);
   Display.setAA(4);
   if (app === EMBER) {
     startEmber();
   } else if (app === SONORA) {
-    tint.init();
     player.init();
     volume.init();
     sleep.init();
@@ -126,10 +124,11 @@ function started(app: number) {
 }
 
 export function boot() {
+  window.addEventListener("keydown", (event) => key(event.keyCode));
   load(showcase.current);
   // A host without GPIO (the simulator) throws here; Tab still switches.
   try {
-    button = new Gpio(BUTTON_PIN, {
+    _button = new Gpio(BUTTON_PIN, {
       pull: "up",
       edge: "falling",
       onChange: () => {
@@ -139,8 +138,8 @@ export function boot() {
         next();
       },
     });
-  } catch (error) {
-    button = null;
+  } catch {
+    _button = null;
   }
 }
 

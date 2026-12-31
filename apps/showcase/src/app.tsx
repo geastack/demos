@@ -5,7 +5,7 @@ import { App as NeonApp } from "./apps/neon/app";
 import { App as NimbusApp } from "./apps/nimbus/app";
 import { App as SonoraApp } from "./apps/sonora/app";
 import { App as WanderApp } from "./apps/wander/app";
-import { EMBER, key, NEON, NIMBUS, SONORA, showcase, WANDER } from "./showcase";
+import { EMBER, NEON, NIMBUS, SONORA, showcase, WANDER } from "./showcase";
 
 const W = window.innerWidth;
 const H = window.innerHeight;
@@ -14,7 +14,7 @@ const H = window.innerHeight;
 export class App extends ReactiveComponent {
   template() {
     return (
-      <div class="sc-root" style={{ width: W, height: H }} onKeyDown={(event) => key(event.keyCode)}>
+      <div class="sc-root" style={{ width: W, height: H }}>
         {showcase.current === NEON ? <NeonApp /> : null}
         {showcase.current === EMBER ? <EmberApp /> : null}
         {showcase.current === SONORA ? <SonoraApp /> : null}

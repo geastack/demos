@@ -97,7 +97,7 @@ export class Painter {
 
     let width = 2 * BAR_PAD - CHIP_GAP;
     for (let i = 0; i < PATTERNS.length; i++) {
-      this.chipWidth[i] = Math.round(this.ctx.measureText(PATTERNS[i].name)) + 2 * CHIP_PAD;
+      this.chipWidth[i] = Math.round(this.ctx.measureText(PATTERNS[i].name).width) + 2 * CHIP_PAD;
       width += this.chipWidth[i] + CHIP_GAP;
     }
     this.barWidth = width;
@@ -110,13 +110,13 @@ export class Painter {
     }
   }
 
-  // Opaque, so the rectangle and the two end discs may overlap.
   private capsule(left: number, top: number, width: number, height: number, fill: string) {
     const radius = height / 2;
     this.setFill(fill);
-    this.ctx.fillRect(left + radius, top, width - height, height);
-    this.ctx.fillCircle(left + radius, top + radius, radius, fill);
-    this.ctx.fillCircle(left + width - radius, top + radius, radius, fill);
+    this.ctx.beginPath();
+    this.ctx.arc(left + radius, top + radius, radius, Math.PI / 2, Math.PI * 1.5);
+    this.ctx.arc(left + width - radius, top + radius, radius, -Math.PI / 2, Math.PI / 2);
+    this.ctx.fill();
   }
 
   private setFont(font: string) {

@@ -9,18 +9,13 @@
   },
   "dependencies": {
     "@demos/shared": "*",
-    "@geastack/core": "^0.1.96",
-    "@geastack/gea3d": "^0.1.8"
+    "@geastack/core": "^0.1.104",
+    "@geastack/gea3d": "^0.1.9"
   },
   "gea": {
     "id": "nimbus",
     "name": "Nimbus",
     "entry": "src/index.tsx",
-    "build": {
-      "diagnostics": {
-        "performanceCounters": false
-      }
-    },
     "targets": {
       "web": true,
       "macos": true,
@@ -47,6 +42,11 @@
             "display": {
               "layerCache": true
             }
+          }
+        },
+        "build": {
+          "diagnostics": {
+            "performanceCounters": false
           }
         }
       },

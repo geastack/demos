@@ -50,7 +50,14 @@ export class ChromePainter {
     this.measure();
   }
 
-  paint(draw: (fluid: Fluid) => void, fluid: Fluid, mode: number, accent: string, background: string, hintOpacity: number) {
+  paint(
+    draw: (fluid: Fluid) => void,
+    fluid: Fluid,
+    mode: number,
+    accent: string,
+    background: string,
+    hintOpacity: number,
+  ) {
     this.ctx.beginBatch();
     this.setFill(background);
     this.ctx.fillRect(0, 0, PANEL_W, PANEL_H);
@@ -59,7 +66,9 @@ export class ChromePainter {
     this.capsule(PILL_LEFT, PILL_TOP, PILL_WIDTH, PILL_HEIGHT, PLATE);
     this.capsule(PILL_LEFT + INSET + SEGMENT * mode, PILL_TOP + INSET, SEGMENT, PILL_HEIGHT - 2 * INSET, CHIP);
     this.setFill(accent);
-    this.ctx.fillCircle(DOT_X, PILL_CENTRE_Y, DOT_RADIUS, accent);
+    this.ctx.beginPath();
+    this.ctx.arc(DOT_X, PILL_CENTRE_Y, DOT_RADIUS, 0, Math.PI * 2);
+    this.ctx.fill();
 
     this.setFont(WORDMARK_FONT);
     this.setFill(WHITE);
@@ -98,13 +107,13 @@ export class ChromePainter {
     this.text(name, centre - this.ctx.measureText(name).width / 2, PILL_CENTRE_Y, this.labelCentre);
   }
 
-  // Opaque, so the rectangle and the two end discs may overlap.
   private capsule(left: number, top: number, width: number, height: number, fill: string) {
     const radius = height / 2;
     this.setFill(fill);
-    this.ctx.fillRect(left + radius, top, width - height, height);
-    this.ctx.fillCircle(left + radius, top + radius, radius, fill);
-    this.ctx.fillCircle(left + width - radius, top + radius, radius, fill);
+    this.ctx.beginPath();
+    this.ctx.arc(left + radius, top + radius, radius, Math.PI / 2, Math.PI * 1.5);
+    this.ctx.arc(left + width - radius, top + radius, radius, -Math.PI / 2, Math.PI / 2);
+    this.ctx.fill();
   }
 
   private text(text: string, x: number, centreY: number, inkCentre: number) {

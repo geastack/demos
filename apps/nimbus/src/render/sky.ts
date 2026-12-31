@@ -1,7 +1,7 @@
 import type { GeaEmbeddedImage } from "@geastack/core";
 import { loadAssetImage } from "@geastack/core";
 import { SCENE_COUNT, SCENE_DAY } from "../data/weather";
-import { ART_TOP, H, SCENE_X, SCENE_Y, W } from "../layout";
+import { ART_H, ART_SCALE, ART_TOP, ART_W, H, SCENE_X, SCENE_Y, W } from "../layout";
 import { easeInOut } from "../motion";
 import {
   CLOUD_LIGHT,
@@ -24,11 +24,11 @@ const REVEAL_MS = 900; // the boot reveal from night blue
 const LEVEL_RATE = 2.2; // layer levels ease at this rate per second
 
 // Where the moon sits in the night illustration; the day sun shares the spot.
-const ORB_X = SCENE_X + 99;
-const ORB_Y = SCENE_Y + 23;
+const ORB_X = SCENE_X + Math.round(99 * ART_SCALE);
+const ORB_Y = SCENE_Y + Math.round(23 * ART_SCALE);
 // The low sun's glow over the bay at golden hour.
-const GLOW_X = SCENE_X + 200;
-const GLOW_Y = SCENE_Y + 126;
+const GLOW_X = SCENE_X + Math.round(200 * ART_SCALE);
+const GLOW_Y = SCENE_Y + Math.round(126 * ART_SCALE);
 
 const MOON_HALO = "rgb(248,236,200)";
 const SUN_HALO = "rgb(248,248,216)";
@@ -228,8 +228,8 @@ class Sky {
     // the previous scene back on screen for the fade's last frame.
     const fade = this.fadeProgress(now);
     if (fade >= 1) this.from = this.to;
-    p.image(this.scenes[this.from], SCENE_X, ART_TOP, 1);
-    if (fade < 1) p.image(this.scenes[this.to], SCENE_X, ART_TOP, easeInOut(fade));
+    p.image(this.scenes[this.from], SCENE_X, ART_TOP, 1, 0, ART_W, ART_H);
+    if (fade < 1) p.image(this.scenes[this.to], SCENE_X, ART_TOP, easeInOut(fade), 0, ART_W, ART_H);
 
     p.rect(0, 0, W, H, DUSK_COLOR, this.levels[DUSK] * 0.4);
   }
@@ -256,7 +256,7 @@ class Sky {
   private seedParticles() {
     for (let i = 0; i < STAR_COUNT; i++) {
       this.starX[i] = 8 + random() * (W - 16);
-      this.starY[i] = 4 + random() * (SCENE_Y + 104);
+      this.starY[i] = 4 + random() * (SCENE_Y + Math.round(104 * ART_SCALE));
       this.starPhase[i] = random() * 256;
       this.starSpeed[i] = 40 + random() * 90;
     }
@@ -278,8 +278,8 @@ class Sky {
 
     for (let i = 0; i < CLOUD_COUNT; i++) {
       this.cloudShape[i] = i % SHAPE_COUNT;
-      this.cloudX[i] = -60 + i * 92 + random() * 40;
-      this.cloudY[i] = SCENE_Y + CLOUD_ROWS[i] - CLOUD_SPREAD * (i % 3);
+      this.cloudX[i] = (-60 + i * 92 + random() * 40) * ART_SCALE;
+      this.cloudY[i] = SCENE_Y + CLOUD_ROWS[i] * ART_SCALE - CLOUD_SPREAD * (i % 3);
       this.cloudSpeed[i] = 5 + this.cloudShape[i] * 2 + random() * 4;
     }
 

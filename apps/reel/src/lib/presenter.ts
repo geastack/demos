@@ -105,15 +105,15 @@ export class Presenter {
       // A name wider than the room between the margins steps down a size.
       let font = line.font;
       this.setFont(FONTS[font]);
-      let width = this.ctx.measureText(line.text);
+      let width = this.ctx.measureText(line.text).width;
       if (font === NAME && width > WIDTH - 2 * MARGIN) {
         font = NAME_SMALL;
         this.setFont(FONTS[font]);
-        width = this.ctx.measureText(line.text);
+        width = this.ctx.measureText(line.text).width;
         if (width > WIDTH - 2 * MARGIN) {
           font = NAME_SMALLER;
           this.setFont(FONTS[font]);
-          width = this.ctx.measureText(line.text);
+          width = this.ctx.measureText(line.text).width;
         }
       }
       this.setFill(line.colour);

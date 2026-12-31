@@ -10,28 +10,34 @@
   },
   "dependencies": {
     "@demos/shared": "*",
-    "@geastack/core": "^0.1.96",
-    "@geastack/gea3d": "^0.1.8"
+    "@geastack/core": "^0.1.104",
+    "@geastack/gea3d": "^0.1.9"
   },
   "gea": {
     "id": "sonora",
     "name": "Sonora",
     "entry": "src/index.tsx",
-    "build": {
-      "diagnostics": {
-        "performanceCounters": false
-      }
-    },
     "targets": {
       "web": true,
       "macos": true,
       "esp32": {
         "boards": {
           "esp32-s3-touch-amoled-2.06": {
-            "display": { "present": "async", "layerCache": true }
+            "display": {
+              "present": "async",
+              "layerCache": true
+            }
           },
           "esp32-s3-m5stack-stopwatch": {
-            "display": { "present": "async", "layerCache": true }
+            "display": {
+              "present": "async",
+              "layerCache": true
+            }
+          }
+        },
+        "build": {
+          "diagnostics": {
+            "performanceCounters": false
           }
         }
       },

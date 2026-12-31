@@ -27,15 +27,14 @@ export function px(length: number): number {
 }
 
 // ---- Illustrations: one 480x502 image per scene ----
-// The 480x272 scene sits at the bottom of the image with a synthetic sky
-// above it; the panel shows the image's bottom H rows, and its middle W
-// columns when narrower than 480. SCENE_X / SCENE_Y are where the original
-// 480x272 scene lands on the panel, which is what the sun, moon, glow and the
-// cloud rows are positioned against.
-export const ART_H = 502;
+// Cover from the bottom so the village stays visible. Keep the original
+// crop on small panels. Animated landmarks share the illustration's scale.
+export const ART_SCALE = Math.max(1, W / 480, H / 502);
+export const ART_W = Math.round(480 * ART_SCALE);
+export const ART_H = Math.round(502 * ART_SCALE);
 export const ART_TOP = H - ART_H;
-export const SCENE_X = W >= 480 ? Math.floor((W - 480) / 2) : -Math.min(70, 480 - W);
-export const SCENE_Y = H - 272;
+export const SCENE_X = W < 480 && ART_SCALE === 1 ? -Math.min(70, 480 - W) : Math.floor((W - ART_W) / 2);
+export const SCENE_Y = H - Math.round(272 * ART_SCALE);
 
 // ---- Now ----
 export const BUTTON_Y = SQUARE ? 50 : 26 + EDGE;
