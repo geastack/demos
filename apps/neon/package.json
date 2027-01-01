@@ -22,6 +22,20 @@
       "tvos": true,
       "esp32": {
         "boards": {
+          "esp32-s3-viewe-uedx80480050e-wb-b": {
+            "defines": {
+              "GEA_EMBEDDED_RGB_SINGLE_BUFFER": true,
+              "GEA3D_SPLIT_STRIPS": true,
+              "GEA3D_BACKDROP_CACHE_KB": 640,
+              "GEA_EMBEDDED_GRADIENT_ROWS_EXTERNAL": true,
+              "GEA_EMBEDDED_RGB_DMA_SLOT_ROWS": 12
+            },
+            "display": {
+              "copyBack": "dma",
+              "bounceRows": 20,
+              "gridStrips": true
+            }
+          },
           "esp32-s3-elecrow-crowpanel-advance-7.0": {
             "psram": {
               "speed": 120
